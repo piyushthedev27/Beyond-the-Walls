@@ -59,3 +59,7 @@ footer p { margin: 0; font-size: 8px; }
 .phase-playing .main-panel { top: auto; bottom: 5rem; transform: none; padding: 0; background: none; pointer-events: none; }
 .phase-playing .main-panel h1, .phase-playing .main-panel .description, .phase-playing .eyebrow, .phase-playing .scope-note, .phase-playing .actions { display: none; }
 .phase-playing .scene-caption { display: none; }
+.grapple-readout { position: absolute; left: 50%; bottom: 5rem; transform: translateX(-50%); text-align: center; pointer-events: none; font: 12px monospace; color: #233b32; background: #f2efdfdd; padding: 10px 18px; }
+.grapple-readout .reticle { position: fixed; bottom: calc(50vh - 5rem); left: 50%; font: 24px monospace; color: white; text-shadow: 0 1px 3px #000; }
+.phase-ready .grapple-readout, .phase-paused .grapple-readout, .phase-loading .grapple-readout { display: none; }
+.aim-reticle { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 24px monospace; color: white; text-shadow: 0 1px 3px #000; pointer-events: none; }

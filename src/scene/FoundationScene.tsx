@@ -1,3 +1,5 @@
+import { BoostVapor } from './BoostVapor';
+import { GrappleCable } from './GrappleCable';
 import { useEffect, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Group, Mesh, Vector3 } from 'three';
@@ -14,6 +16,7 @@ function Coordinator({ generation }: { generation: number }) {
   const capsule = useRef<Mesh>(null);
   const distance = useRef(1);
   const pivot = useRef(new Vector3());
+  const forward = useRef(new Vector3());
   useEffect(() => {
     let active = true;
     let owned: Awaited<ReturnType<typeof createPlayerSimulation>> | undefined;
@@ -33,7 +36,13 @@ function Coordinator({ generation }: { generation: number }) {
     };
   }, [gl, generation]);
   useFrame((_, delta) => {
-    const start = performance.now(); runtime.advance(delta);
+    const start = performance.now();
+    if (runtime.simulation) {
+      camera.getWorldDirection(forward.current);
+      Object.assign(runtime.simulation.aimOrigin, camera.position); Object.assign(runtime.simulation.aimDirection, forward.current);
+      if (runtime.phase !== 'PLAYING') runtime.simulation.hook.aim(runtime.simulation, camera.position, forward.current);
+    }
+    runtime.advance(delta);
     const sim = runtime.simulation;
     if (capsule.current) capsule.current.visible = runtime.debugCapsule;
     if (sim && player.current) {
@@ -45,6 +54,8 @@ function Coordinator({ generation }: { generation: number }) {
       if (right.current) right.current.rotation.x = -stride;
       pivot.current.copy(player.current.position).add(new Vector3(0, 1.5, 0));
       const { yaw, pitch } = runtime.input;
+      // Shoulder offset keeps the character out of the center-view grapple ray.
+      pivot.current.x += Math.cos(yaw) * 0.7; pivot.current.z -= Math.sin(yaw) * 0.7;
       const offset = { x: Math.sin(yaw) * Math.cos(pitch) * 5, y: Math.sin(pitch) * 5, z: Math.cos(yaw) * Math.cos(pitch) * 5 };
       const safe = sim.cameraDistance(pivot.current, offset);
       distance.current = safe < distance.current ? safe : Math.min(safe, distance.current + delta * 2);
@@ -81,8 +92,12 @@ export default function FoundationScene({ generation }: { generation: number }) 
     <color attach="background" args={['#c9d0cd']} /><fog attach="fog" args={['#c9d0cd', 25, 65]} />
     <hemisphereLight args={['#fff2d9', '#686653', 2.1]} /><directionalLight position={[-5, 10, 6]} intensity={2.4} />
     {fixtures.map(f => <mesh key={f.name} position={[...f.p]} rotation={[f.angle, 0, 0]}><boxGeometry args={[...f.s]} /><meshStandardMaterial color={f.name.includes('ramp') ? '#ac7051' : '#b3ad98'} roughness={1} /></mesh>)}
-    <gridHelper args={[40, 40, '#676f65', '#979b8b']} position={[0, 0.006, 0]} />
-    <Coordinator generation={generation} />
+    <mesh rotation={[-Math.PI/2,0,0]} position={[0,0.012,6]}><ringGeometry args={[1.25,1.5,32]}/><meshBasicMaterial color="#4b996c"/></mesh><Box p={[0,0.03,6]} s={[1.4,0.025,0.2]} color="#e2eee2"/><Box p={[0,0.03,6]} s={[0.2,0.025,1.4]} color="#e2eee2"/><gridHelper args={[40, 40, '#676f65', '#979b8b']} position={[0, 0.006, 0]} />
+    <Coordinator generation={generation} /><GrappleCable /><GrappleCable side="right" /><BoostVapor />
   </Canvas>;
 }
+
+
+
+
 

@@ -126,3 +126,11 @@ FOV uses speed-derived bounded target within the earlier 60–85 degree explorat
 Sweep a camera-radius sphere from follow pivot to desired position against environment and Titan blockers; retract immediately for obstruction, extend slowly after clearance. Apply obstruction after smoothing and recheck after shake. If pivot is inside a blocker, use a validated nearest safe camera position and temporarily fade player mesh when too close. No damage/collision consequence from camera fade.
 
 Accept: thin walls, tunnel/bridge ceiling, Titan shoulder occlusion, rapid 180-degree mouse turn, low FPS and restart teleport do not put camera through geometry or lose the reticle/player. Manual comfort review with dynamic FOV off is mandatory; matching a tilted still image is not a comfort test.
+
+## Phase 2 camera implementation — 2026-09-11
+
+Mouse-captured yaw/pitch and a five-metre follow offset now use a 0.2 m sphere query for obstruction. Pitch is clamped to ±1.3 radians. Retraction is immediate; extension is gradual. FOV stays at 60 degrees. No shake, roll or speed effects are implemented. Phase 6 comfort/route tuning remains outstanding; see PHASE_2_REPORT.md.
+
+## Phase 3 aiming camera — 2026-09-11
+
+A 0.7 m shoulder offset keeps the player away from the center-view grapple ray. Hook selection uses the rendered camera direction but independently validates the launch path from the simulation root. Broader camera comfort tuning remains Phase 6.

@@ -16,6 +16,8 @@ export function App() {
   const [scene, setScene] = useState<{ Component: ReturnType<typeof createScene>; generation: number } | null>(null);
   const panel = useRef<HTMLElement>(null);
   const action = useRef<HTMLButtonElement>(null);
+  const gasStatus = useRef<HTMLOutputElement>(null);
+  const hookStatus = useRef<HTMLOutputElement>(null);
   const time = useRef<HTMLOutputElement>(null);
 
   useEffect(() => {
@@ -23,6 +25,8 @@ export function App() {
     const unbind = bindFoundationInput(window, runtime);
     const detach = attachDiagnostics();
     const timer = window.setInterval(() => {
+      if (gasStatus.current) { const sim=runtime.simulation; gasStatus.current.value=sim ? 'GAS '+sim.gas.amount.toFixed(1)+' / 100'+(sim.refilling?' · REFILLING':sim.boosting?' · BOOST':sim.gas.amount<=0?' · EMPTY':'') : ''; }
+      if (hookStatus.current) { const hook = runtime.simulation?.hook; hookStatus.current.value = hook ? 'L: ' + (hook.reason || hook.state) + (hook.attached ? ' · ' + hook.length.toFixed(1) + ' m' : '') + ' | R: ' + (runtime.simulation!.hookRight.reason || runtime.simulation!.hookRight.state) + (runtime.simulation!.hookRight.attached ? ' · ' + runtime.simulation!.hookRight.length.toFixed(1) + ' m' : '') : ''; }
       if (time.current) time.current.value = runtime.clock.seconds.toFixed(1) + ' s';
     }, 100);
     return () => { disconnect(); unbind(); detach(); window.clearInterval(timer); runtime.pause(); };
@@ -58,7 +62,7 @@ export function App() {
 
   const showingScene = scene && ['LOADING', 'READY', 'PLAYING', 'PAUSED'].includes(phase);
   const titles = {
-    MENU: 'Learn to move.',
+    MENU: 'Find your anchor.',
     LOADING: 'Preparing the scene.',
     READY: 'Training ground ready.',
     PLAYING: 'On the ground.',
@@ -68,7 +72,7 @@ export function App() {
   const descriptions = {
     MENU: 'Explore a small training ground with a controllable character, ramps and collision obstacles.',
     LOADING: 'Initializing the renderer and test scene.',
-    READY: 'WASD to move, mouse to look, Space to jump and Shift to brake. Start captures your mouse.',
+    READY: 'Aim at a wall or overhead beam. Q toggles the left hook; E toggles the right. X releases both. R reels both; R+A or R+D selects one. Space jumps; release and press again in air to boost. Shift brakes. Walk onto the green pad behind spawn to refill.',
     PLAYING: 'WASD · MOUSE · SPACE TO JUMP · SHIFT TO BRAKE',
     PAUSED: 'Simulation time is frozen. Resume when you are ready.',
     ERROR: error,
@@ -84,10 +88,10 @@ export function App() {
       <a href="#main-panel" className="wordmark" aria-label="AOT Lowpoly foundation">
         <span className="mark" aria-hidden="true">⌁</span> AOT <span>LOWPOLY</span>
       </a>
-      <span className="edition">DEVELOPMENT BUILD <b>02</b></span>
+      <span className="edition">DEVELOPMENT BUILD <b>05</b></span>
     </header>
     <section className="main-panel" id="main-panel" ref={panel} aria-labelledby="title">
-      <p className="eyebrow"><span /> PHASE 02 / GROUND MOVEMENT</p>
+      <p className="eyebrow"><span /> PHASE 05 / BOOST + GAS</p>
       <h1 id="title">{titles[phase]}</h1>
       <p className="description" role={phase === 'ERROR' ? 'alert' : undefined}>{descriptions[phase]}</p>
       <p role="status">{lockError}</p><div className="actions">
@@ -105,10 +109,10 @@ export function App() {
         {phase !== 'MENU' &&
           <button className="text-button" onClick={() => { runtime.menu(); setScene(null); }}>Main menu</button>}
       </div>
-      <p className="scope-note">Ground movement test · Grappling arrives in Phase 03.</p>
+      <p className="scope-note">Space: jump, then release/repress to boost · Green pad: refill</p>
     </section>
     {showingScene && <div className="scene-caption" aria-hidden="true"><span /> TRAINING COURTYARD / 1 M GRID</div>}
-    <footer>
+    {phase === "PLAYING" && <span className="aim-reticle" aria-hidden="true">+</span>}{showingScene && <div className="grapple-readout"><output ref={gasStatus} data-testid="gas-status"/><br/><output ref={hookStatus} data-testid="hook-status" /><p>Q/E HOOKS · R REEL · SPACE BOOST · SHIFT BRAKE</p></div>}<footer>
       <div><span className="status-dot" /> <span data-testid="phase">{phase}</span></div>
       <div className="clock-readout"><span>SIMULATION</span><output ref={time}>0.0 s</output></div>
       <p>{showingScene ? 'WASD MOVE · SPACE JUMP · SHIFT BRAKE · P / ESC PAUSE' : 'DESKTOP BROWSER · KEYBOARD + MOUSE'}</p>
@@ -116,5 +120,9 @@ export function App() {
     {DEBUG && <DebugPanel />}
   </main>;
 }
+
+
+
+
 
 

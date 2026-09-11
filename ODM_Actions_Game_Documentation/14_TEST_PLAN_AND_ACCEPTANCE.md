@@ -51,3 +51,9 @@ Camera: shoulder, bridge ceiling, thin wall, 180-degree look and spawn teleport;
 Execute the production benchmark protocol and provisional gates in 13 on recorded hardware. Compare p95 regression, restart resource plateau and input responsiveness. Missing Safari/device measurements are explicitly unverified. No release acceptance based only on subjective FPS.
 
 Final novice session: someone unfamiliar with implementation can start, understand Q/E, launch both hooks, release/reel, boost/refill, reach rear nape, defeat, extract, read results and restart without developer intervention. Record time to learn and observed confusion; fix blocking failures before release. See 16 for production-path and provenance checks.
+
+## Implementation evidence through Phase 3
+
+The original scenario table remains the full-project acceptance contract. Contrary to the historical introductory statement, implementation now exists: PHASE_1_REPORT.md, PHASE_2_REPORT.md and PHASE_3_REPORT.md record tests actually run. Phase 3 covers single-rope P01–P05 and relevant collision/obstruction/recovery/pause cases; dual, gas, combat and mission gates remain future work.
+
+Phase 4 evidence is now recorded in PHASE_4_REPORT.md: 64 passing unit tests plus dual/single/ground browser checks. This covers independent-side P10 and relevant P05/P06 pair feasibility, release, same/opposed anchors and selected-side reeling. Gas P09 and the broader mission/release gates remain future work.

@@ -73,6 +73,11 @@ describe('Phase 2 capsule and camera', () => {
     const input = await setup(-7, 3.8, 6); ticks(input, 15); const z = sim.position.z;
     ticks(input, 40); expect(sim.position.z).toBeGreaterThan(z); expect(sim.position.y).toBeLessThan(3);
   });
+  it('resolves a safety-cap impact onto the walkable slope', async () => {
+    const input = await setup(7, 3, 4); sim.velocity.y = -60; ticks(input, 3);
+    expect(sim.position.y).toBeGreaterThan(1.8); expect(sim.penetration).toBeLessThan(0.03);
+    expect(sim.grounded).toBe(true); expect(sim.recoveries).toBe(0);
+  });
   it('produces the same result at 30, 60 and 144 rendered frames per second', async () => {
     const results = [];
     for (const fps of [30, 60, 144]) {
@@ -84,6 +89,7 @@ describe('Phase 2 capsule and camera', () => {
     expect(results[0]).toEqual(results[1]); expect(results[1]).toEqual(results[2]);
   });
 });
+
 
 
 

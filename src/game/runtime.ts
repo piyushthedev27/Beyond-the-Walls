@@ -8,6 +8,7 @@ export class FoundationRuntime {
   readonly clock = new FixedClock();
   simulation: PlayerSimulation | null = null;
   debugCapsule = false;
+  effectsEnabled = true;
   input: Controls = { x: 0, z: 0, jump: false, brake: false, yaw: 0, pitch: 0.2 };
   phase: Phase = 'MENU';
   error = '';
@@ -83,6 +84,7 @@ export class FoundationRuntime {
   }
 }
 export const runtime = new FoundationRuntime();
+
 
 
 

@@ -90,3 +90,7 @@ Required named sockets: Socket_Launcher_L/R, Socket_Blade_L/R, Socket_Exhaust_L/
 Priority: dead > hit reaction > attack upper-body > launch upper-body > locomotion/air pose. Body yaw follows desired movement with bounded rate, retains last yaw near zero speed, and blends toward attack direction only within a bounded angle. Pitch/roll lean is cosmetic and never rotates the collision capsule. No per-frame object allocation for pose blending.
 
 Acceptance: gear stays attached across all poses, feet meet ground, capsule never changes with crouched air pose, blade/socket debug overlays align, and a placeholder model can pass movement gates before final animation is ready. References R09, R16, R13 and R17.
+
+## Phase 2 implementation note — 2026-09-11
+
+The local Phase 2 placeholder now implements the capsule-driven root, bounded movement yaw, procedural leg locomotion/air pose and named sockets. It follows R09's jacket/light-leg/dark-harness palette. Detailed anatomy, equipment meshes and authored state clips are not complete. See PHASE_2_REPORT.md for tested scope and limitations.

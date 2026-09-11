@@ -1,10 +1,13 @@
 import type { FoundationRuntime } from './runtime';
 export function bindFoundationInput(target: Window, game: FoundationRuntime) {
   const held = new Set<string>();
-  const clear = () => { held.clear(); game.input.x = game.input.z = 0; game.input.jump = game.input.brake = false; };
+  const clear = () => { held.clear(); game.input.boostHeld=false; game.input.hookRight = game.input.selectLeft = game.input.selectRight = game.input.hook = game.input.cancel = game.input.reel = false; game.input.x = game.input.z = 0; game.input.jump = game.input.brake = false; };
   const update = () => {
     game.input.x = Number(held.has('KeyD') || held.has('ArrowRight')) - Number(held.has('KeyA') || held.has('ArrowLeft'));
     game.input.z = Number(held.has('KeyW') || held.has('ArrowUp')) - Number(held.has('KeyS') || held.has('ArrowDown'));
+    game.input.reel = held.has('KeyR');
+    game.input.boostHeld = held.has('Space');
+    game.input.selectLeft = held.has('KeyA'); game.input.selectRight = held.has('KeyD');
     game.input.brake = held.has('ShiftLeft') || held.has('ShiftRight');
   };
   const onKey = (event: KeyboardEvent) => {
@@ -14,6 +17,9 @@ export function bindFoundationInput(target: Window, game: FoundationRuntime) {
     if (game.phase !== 'PLAYING') return;
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) event.preventDefault();
     held.add(event.code); update();
+    if (event.code === 'KeyE' && !event.repeat) game.input.hookRight = true;
+    if (event.code === 'KeyQ' && !event.repeat) game.input.hook = true;
+    if (event.code === 'KeyX' && !event.repeat) game.input.cancel = true;
     if (event.code === 'Space' && !event.repeat) game.input.jump = true;
   };
   const onUp = (event: KeyboardEvent) => { held.delete(event.code); update(); };
@@ -41,3 +47,6 @@ export function bindFoundationInput(target: Window, game: FoundationRuntime) {
     target.document.removeEventListener('pointerlockchange', onLock); game.inputBindings--;
   };
 }
+
+
+

@@ -102,3 +102,15 @@ Initial exploration ranges, not correctness claims: gravity 15–30 m/s²; groun
 Tune in order: collision/grounding -> gravity/release -> single rope -> reel -> dual rope -> steering/boost -> camera. Save named presets and test recordings. Shorten cable only after feasibility and affordability are known.
 
 Acceptance: passive slack rope never pushes; static passive taut swing gains no unexplained energy; release changes no velocity itself; no NaN for coincident anchors; opposing reels never explode; no collision tunneling at safety cap; gas use is equal for equal simulated time at 30/60/144 render FPS. See scenario tolerances in 14. Visual sag, reel animation, particles, trails and FOV must have zero effect on the simulation.
+
+## Phase 2 collision decision — 2026-09-11
+
+The implementation selects pinned Rapier 0.20.0 for static capsule sweep/slide and broad-phase queries now, rather than first building a custom geometry backend. This is an explicit early-backend decision, not evidence that a custom implementation failed. Custom fixed-step gameplay retains velocity/translation ownership; there is no dynamic player body. Ground movement and jumping are implemented; all hook, boost/gas and rope sections above remain future contracts. See PHASE_2_REPORT.md for acceptance evidence.
+
+## Phase 3 implementation — 2026-09-11
+
+The single left hook is now implemented and tested: Q toggle, X release, R reel, Shift suppression. One static anchor uses swept flight, unilateral tension and four collision-swept corrections. E/dual feasibility remain Phase 4; gas/boost remain Phase 5. The Phase 3 motor uses no gas budget. The current physical launch origin is the simulation hip/root; side-offset equipment is a later refinement. See PHASE_3_REPORT.md for exact acceptance evidence and limits.
+
+## Phase 4 implementation — 2026-09-11
+
+Both independent hooks are implemented: Q/E toggle sides, X releases both, R reels both, R+A/D selects a side and R+A+D requests both. Four alternating joint passes check separation feasibility and collision before shortening commits. A shared total 12 m/s shortening budget is split across requested motors; a single side can use all of it. Gas accounting and boost remain Phase 5. PHASE_4_REPORT.md records the tests and limitations.
