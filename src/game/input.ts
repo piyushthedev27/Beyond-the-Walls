@@ -1,0 +1,43 @@
+import type { FoundationRuntime } from './runtime';
+export function bindFoundationInput(target: Window, game: FoundationRuntime) {
+  const held = new Set<string>();
+  const clear = () => { held.clear(); game.input.x = game.input.z = 0; game.input.jump = game.input.brake = false; };
+  const update = () => {
+    game.input.x = Number(held.has('KeyD') || held.has('ArrowRight')) - Number(held.has('KeyA') || held.has('ArrowLeft'));
+    game.input.z = Number(held.has('KeyW') || held.has('ArrowUp')) - Number(held.has('KeyS') || held.has('ArrowDown'));
+    game.input.brake = held.has('ShiftLeft') || held.has('ShiftRight');
+  };
+  const onKey = (event: KeyboardEvent) => {
+    const element = event.target as HTMLElement | null;
+    if (element?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+    if (!event.repeat && (event.code === 'Escape' || event.code === 'KeyP')) game.pause();
+    if (game.phase !== 'PLAYING') return;
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) event.preventDefault();
+    held.add(event.code); update();
+    if (event.code === 'Space' && !event.repeat) game.input.jump = true;
+  };
+  const onUp = (event: KeyboardEvent) => { held.delete(event.code); update(); };
+  const onBlur = () => { clear(); game.pause(); };
+  const onVisibility = () => { if (target.document.hidden) onBlur(); };
+  const onLock = () => { if (!target.document.pointerLockElement) onBlur(); };
+  const onMouse = (event: MouseEvent) => {
+    if (game.phase !== 'PLAYING' || !target.document.pointerLockElement) return;
+    game.input.yaw -= event.movementX * 0.002;
+    game.input.pitch = Math.max(-1.3, Math.min(1.3, game.input.pitch + event.movementY * 0.002));
+  };
+  const unsubscribe = game.subscribe(() => {
+    if (game.phase !== 'PLAYING') { clear(); if (target.document.pointerLockElement) target.document.exitPointerLock(); }
+  });
+  target.addEventListener('keydown', onKey); target.addEventListener('keyup', onUp);
+  target.addEventListener('mousemove', onMouse); target.addEventListener('blur', onBlur);
+  target.document.addEventListener('visibilitychange', onVisibility);
+  target.document.addEventListener('pointerlockchange', onLock);
+  game.inputBindings++;
+  return () => {
+    clear(); unsubscribe();
+    target.removeEventListener('keydown', onKey); target.removeEventListener('keyup', onUp);
+    target.removeEventListener('mousemove', onMouse); target.removeEventListener('blur', onBlur);
+    target.document.removeEventListener('visibilitychange', onVisibility);
+    target.document.removeEventListener('pointerlockchange', onLock); game.inputBindings--;
+  };
+}

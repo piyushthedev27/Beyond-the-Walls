@@ -1,0 +1,61 @@
+import { runtime } from '../game/runtime';
+
+export const DEBUG = import.meta.env.DEV || import.meta.env.VITE_DEBUG === '1';
+const frameTimes = new Float64Array(600);
+let cursor = 0;
+let count = 0;
+let revision = 0;
+let lastFrame = 0;
+let calls = 0;
+let triangles = 0;
+let geometries = 0;
+let textures = 0;
+let cpuMs = 0;
+let width = 0;
+let height = 0;
+let dpr = 1;
+let gpu = 'Unavailable';
+
+export function recordFrame(ms: number) {
+  if (!DEBUG || !Number.isFinite(ms) || ms <= 0) return;
+  frameTimes[cursor] = ms;
+  cursor = (cursor + 1) % frameTimes.length;
+  count = Math.min(count + 1, frameTimes.length);
+  lastFrame = ms;
+  revision++;
+}
+export function recordRenderer(values: {
+  calls: number; triangles: number; geometries: number; textures: number;
+  cpuMs: number; width: number; height: number; dpr: number;
+}) {
+  if (!DEBUG) return;
+  ({ calls, triangles, geometries, textures, cpuMs, width, height, dpr } = values);
+}
+export function setGpu(value: string) { gpu = value; }
+export function resetSamples() { count = 0; cursor = 0; revision = 0; }
+
+export function snapshot() {
+  const sorted = Array.from(frameTimes.subarray(0, count)).sort((a, b) => a - b);
+  const sum = sorted.reduce((total, n) => total + n, 0);
+  const p = (q: number) => sorted[Math.max(0, Math.ceil(count * q) - 1)] ?? 0;
+  return {
+    player: runtime.simulation ? { position: { ...runtime.simulation.position }, velocity: { ...runtime.simulation.velocity }, grounded: runtime.simulation.grounded, recoveries: runtime.simulation.recoveries, contacts: runtime.simulation.contacts, yaw: runtime.input.yaw, pitch: runtime.input.pitch } : null, phase: runtime.phase, generation: runtime.generation, ticks: runtime.clock.ticks,
+    seconds: runtime.clock.seconds, alpha: runtime.clock.alpha,
+    droppedSeconds: runtime.clock.droppedSeconds, stepsLastFrame: runtime.clock.stepsLastFrame,
+    coordinators: runtime.coordinators, inputBindings: runtime.inputBindings,
+    samples: count, revision, fps: sum ? 1000 * count / sum : 0,
+    frameMs: lastFrame, p50: p(0.5), p95: p(0.95), p99: p(0.99),
+    max: sorted[count - 1] ?? 0, calls, triangles, geometries, textures, cpuMs,
+    width, height, dpr, gpu,
+  };
+}
+export type Metrics = ReturnType<typeof snapshot>;
+declare global {
+  interface Window { __foundation?: { snapshot: typeof snapshot; resetSamples: typeof resetSamples } }
+}
+export function attachDiagnostics() {
+  if (!DEBUG) return () => {};
+  window.__foundation = { snapshot, resetSamples };
+  return () => { delete window.__foundation; };
+}
+
