@@ -1,3 +1,4 @@
+import { DummyCombat, combatFixtures, dummyZones } from './DummyCombat';
 import { cityParts, cityAnchors, type LevelId } from './CityLayout';
 import { PracticeRoute } from './PracticeRoute';
 import { softAccelerationScale } from './FollowCamera';
@@ -7,7 +8,7 @@ import { type Hit } from './SingleGrapple';
 import RAPIER from '@dimforge/rapier3d-compat';
 
 export type Vec = { x: number; y: number; z: number };
-export type Controls = { x: number; z: number; jump: boolean; brake: boolean; yaw: number; pitch: number; hook?: boolean; cancel?: boolean; reel?: boolean; hookRight?: boolean; selectLeft?: boolean; selectRight?: boolean; boostHeld?: boolean };
+export type Controls = { x: number; z: number; jump: boolean; brake: boolean; yaw: number; pitch: number; hook?: boolean; cancel?: boolean; reel?: boolean; hookRight?: boolean; selectLeft?: boolean; selectRight?: boolean; boostHeld?: boolean; attack?: boolean };
 export const controls = (): Controls => ({ x: 0, z: 0, jump: false, brake: false, yaw: 0, pitch: 0.2 });
 export const fixtures = [
   { name: 'Grapple beam', p: [0, 9, -4], s: [12, 1, 1], angle: 0 },
@@ -27,6 +28,7 @@ export async function createPlayerSimulation(level: LevelId = 'training') {
 
 /** The static Rapier world supplies sweeps only; this controller owns velocity and time. */
 export class PlayerSimulation {
+  readonly combat = new DummyCombat();
   readonly route = new PracticeRoute();
   readonly gas = new GasTank();
   boosting = false;
@@ -58,10 +60,11 @@ export class PlayerSimulation {
   outsideCity = false;
   private eligible = new Set<number>();
   constructor(readonly level: LevelId = 'training') {
-    for (const f of (level === 'city' ? cityParts.filter(p=>p.solid) : fixtures)) { const c = this.world.createCollider(RAPIER.ColliderDesc.cuboid(f.s[0] / 2, f.s[1] / 2, f.s[2] / 2)
+    for (const f of (level === 'city' ? cityParts.filter(p=>p.solid) : level==='combat'?combatFixtures:fixtures)) { const c = this.world.createCollider(RAPIER.ColliderDesc.cuboid(f.s[0] / 2, f.s[1] / 2, f.s[2] / 2)
       .setTranslation(f.p[0], f.p[1], f.p[2]).setRotation({ x: Math.sin(f.angle / 2), y: 0, z: 0, w: Math.cos(f.angle / 2) }));
       if ('grapple' in f ? f.grapple : f.p[1]>0) this.eligible.add(c.handle);
     }
+    if(level==='combat'){const {half,center}=dummyZones.body;this.world.createCollider(RAPIER.ColliderDesc.cuboid(half.x,half.y,half.z).setTranslation(center.x,center.y,center.z));}
     this.collider = this.world.createCollider(RAPIER.ColliderDesc.capsule(0.55, 0.35).setTranslation(0, 0.92, 3));
     this.controller = this.world.createCharacterController(0.01);
     this.controller.disableAutostep();
@@ -69,21 +72,25 @@ export class PlayerSimulation {
     this.controller.setMinSlopeSlideAngle(Math.PI / 4);
     this.controller.enableSnapToGround(0.15);
     this.controller.setApplyImpulsesToDynamicBodies(false);
+    this.reset();
     this.world.step();
   }
-  reset() { this.outsideCity=false; this.route.reset(); this.grapples.reset(); this.gas.reset(); this.boosting=false; this.boostScale=0; this.jumpHoldBlocked=false;this.supplyHoldSeconds=0;
-    this.position = { x: 0, y: 0.92, z: 3 }; this.previous = { ...this.position };
+  reset() { this.combat.reset(); this.outsideCity=false; this.refilling=false; this.route.reset(); this.grapples.reset(); this.gas.reset(); this.boosting=false; this.boostScale=0; this.jumpHoldBlocked=false;this.supplyHoldSeconds=0;
+    this.position = { x: 0, y: 0.92, z: this.level==='city'?14:3 }; this.previous = { ...this.position };
     this.safe = { ...this.position }; this.velocity = { x: 0, y: 0, z: 0 };
     this.grounded = false; this.yaw = this.previousYaw = 0; this.landingCompression=0; this.recoveries = 0;
     this.collider.setTranslation(this.position); this.world.step();
   }
   private recover() {
+    this.combat.interrupt();
     this.grapples.release('Safety recovery');
     this.position = { ...this.safe }; this.previous = { ...this.safe };
     this.velocity = { x: 0, y: 0, z: 0 }; this.recoveries++;
     this.collider.setTranslation(this.position); this.world.step();
   }
   step(dt: number, input: Controls) {
+    const recoveriesBefore=this.recoveries;
+    const attackPressed=!!input.attack;input.attack=false;
     if(this.outsideCity)return;
     if (![...Object.values(this.position), ...Object.values(this.velocity)].every(Number.isFinite)) { this.recover(); return; }
     this.hook.aim(this, this.aimOrigin, this.aimDirection);
@@ -149,7 +156,7 @@ export class PlayerSimulation {
     this.position.x += movement.x; this.position.y += movement.y; this.position.z += movement.z;
     if (!Object.values(this.position).every(Number.isFinite) || this.position.y < -10 || Math.abs(this.position.x) > (this.level==='city'?80:22) || Math.abs(this.position.z) > (this.level==='city'?80:22)) {
       if(this.level==='city'){this.outsideCity=true;this.grapples.release('Outside city boundary');return;}
-      this.grapples.release('Outside training area');
+      this.combat.interrupt();this.grapples.release('Outside training area');
       this.position = { ...this.safe }; this.previous = { ...this.safe }; this.velocity = { x: 0, y: 0, z: 0 }; this.recoveries++;
     }
     this.collider.setTranslation(this.position); this.world.step();
@@ -170,9 +177,12 @@ export class PlayerSimulation {
     else if (this.grounded) this.safe = { ...this.position };
     this.refilling = this.grounded && Math.hypot(this.velocity.x,this.velocity.z)<0.2 && Math.hypot(this.position.x-gasConfig.supplyX,this.position.z-gasConfig.supplyZ)<=gasConfig.supplyRadius;
     this.supplyHoldSeconds=this.refilling?this.supplyHoldSeconds+dt:0;
-    if(this.supplyHoldSeconds+1e-8>=gasConfig.refillSeconds) this.gas.refill();
+    if(this.supplyHoldSeconds+1e-8>=gasConfig.refillSeconds){this.gas.refill();this.combat.refill();}
     this.route.update({y:this.position.y,grounded:this.grounded,left:this.hook.attached,right:this.hookRight.attached,reeling:this.hook.lengthRate<0||this.hookRight.lengthRate<0,boosting:this.boosting,gas:this.gas.amount,refilling:this.refilling,recovered:this.recoveries>0});
-    if (Math.hypot(x, z) > 0.01) {
+    if(this.level==='combat'&&this.recoveries===recoveriesBefore)this.combat.step(this,attackPressed,input.yaw);
+    input.attack=false;
+    if(this.level==='combat'&&this.combat.state!=='READY')this.yaw=this.combat.yaw;
+    else if (Math.hypot(x, z) > 0.01) {
       const target = Math.atan2(x, z), difference = Math.atan2(Math.sin(target - this.yaw), Math.cos(target - this.yaw));
       this.yaw += Math.max(-10 * dt, Math.min(10 * dt, difference));
     }

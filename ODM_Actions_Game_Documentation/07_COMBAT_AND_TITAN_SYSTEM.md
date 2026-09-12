@@ -49,3 +49,7 @@ Assist changes bounded camera framing only, never velocity, blade contact, hook 
 Resolve all valid contacts in a tick as a batch from pre-damage alive states; a mutual lethal hit is allowed. GAME_OVER wins over mission success when both occur that tick. Defeat reward increments once. Clear attack dedupe records on new attack/mission and expire old IDs.
 
 Test front/body vs rear/nape, behind-wall rejection, high-speed crossing, both blades touching, zero durability, pause mid-active, hit interruption, mutual lethal and repeated defeat events. Show proxy volumes in debug mode. Final tuning must let a new player understand a miss from contact/angle/timing feedback.
+
+## Phase 8 implementation — 12 September 2026
+
+Practice combat now provides the stationary dummy acceptance gate: 9/8/18-tick attack windows, sampled moving blade segments, body/nape ordering and occlusion, rear-only 40–60 nape damage, 5 body damage with a 1-health floor, per-attack dedupe, shared durability, supply restoration and lifecycle cancellation. See PHASE_8_REPORT.md for 114-test evidence, browser results, exact dimensions and limits. Enemy AI, player strike damage, target assist and mission ordering are still deferred.

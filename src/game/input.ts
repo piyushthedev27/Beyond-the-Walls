@@ -1,7 +1,8 @@
 import type { FoundationRuntime } from './runtime';
 export function bindFoundationInput(target: Window, game: FoundationRuntime) {
   const held = new Set<string>();
-  const clear = () => { held.clear(); game.input.boostHeld=false; game.input.hookRight = game.input.selectLeft = game.input.selectRight = game.input.hook = game.input.cancel = game.input.reel = false; game.input.x = game.input.z = 0; game.input.jump = game.input.brake = false; };
+  let mouseHeld=false;
+  const clear = () => { held.clear(); mouseHeld=false;game.input.attack=false;game.input.boostHeld=false; game.input.hookRight = game.input.selectLeft = game.input.selectRight = game.input.hook = game.input.cancel = game.input.reel = false; game.input.x = game.input.z = 0; game.input.jump = game.input.brake = false; };
   const update = () => {
     game.input.x = Number(held.has('KeyD') || held.has('ArrowRight')) - Number(held.has('KeyA') || held.has('ArrowLeft'));
     game.input.z = Number(held.has('KeyW') || held.has('ArrowUp')) - Number(held.has('KeyS') || held.has('ArrowDown'));
@@ -26,6 +27,8 @@ export function bindFoundationInput(target: Window, game: FoundationRuntime) {
   const onBlur = () => { clear(); game.pause(); };
   const onVisibility = () => { if (target.document.hidden) onBlur(); };
   const onLock = () => { if (!target.document.pointerLockElement) onBlur(); };
+  const onDown=(event:MouseEvent)=>{if(event.button!==0||game.phase!=='PLAYING'||!target.document.pointerLockElement)return;if(!mouseHeld)game.input.attack=true;mouseHeld=true;};
+  const onMouseUp=(event:MouseEvent)=>{if(event.button===0)mouseHeld=false;};
   const onMouse = (event: MouseEvent) => {
     if (game.phase !== 'PLAYING' || !target.document.pointerLockElement) return;
     game.input.yaw -= event.movementX * 0.002;
@@ -34,6 +37,7 @@ export function bindFoundationInput(target: Window, game: FoundationRuntime) {
   const unsubscribe = game.subscribe(() => {
     if (game.phase !== 'PLAYING') { clear(); if (target.document.pointerLockElement) target.document.exitPointerLock(); }
   });
+  target.addEventListener('mousedown',onDown);target.addEventListener('mouseup',onMouseUp);
   target.addEventListener('keydown', onKey); target.addEventListener('keyup', onUp);
   target.addEventListener('mousemove', onMouse); target.addEventListener('blur', onBlur);
   target.document.addEventListener('visibilitychange', onVisibility);
@@ -41,6 +45,7 @@ export function bindFoundationInput(target: Window, game: FoundationRuntime) {
   game.inputBindings++;
   return () => {
     clear(); unsubscribe();
+    target.removeEventListener('mousedown',onDown);target.removeEventListener('mouseup',onMouseUp);
     target.removeEventListener('keydown', onKey); target.removeEventListener('keyup', onUp);
     target.removeEventListener('mousemove', onMouse); target.removeEventListener('blur', onBlur);
     target.document.removeEventListener('visibilitychange', onVisibility);

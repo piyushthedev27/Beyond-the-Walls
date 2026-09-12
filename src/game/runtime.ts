@@ -11,6 +11,7 @@ export class FoundationRuntime {
   readonly clock = new FixedClock();
   simulation: PlayerSimulation | null = null;
   debugCapsule = false;
+  debugCombat = false;
   effectsEnabled = true;
   cameraSettings = defaultCameraSettings();
   cameraRevision = 0;

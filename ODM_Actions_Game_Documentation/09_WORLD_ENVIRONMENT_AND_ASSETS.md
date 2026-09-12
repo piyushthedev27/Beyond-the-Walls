@@ -159,3 +159,7 @@ Acceptance: complete all three routes, traverse each with one and two hooks, rec
 ## Phase 5 supply fixture — 2026-09-12
 
 The local training courtyard has a green supply pad at (0, 0, 6), radius 1.5 m. Stand grounded and stationary for two seconds to refill gas; interruption resets the wait. Blade resources and mission supply presentation remain unimplemented. See PHASE_5_REPORT.md.
+
+## Phase 7 implementation — 12 September 2026
+
+A 160 x 160 m procedural district is available through Enter city. Three routes have 8/18/28 m handoff beams, two visible anchors at each intended transition, aligned static collision and walkable zero-gas returns. The plaza has side anchors and ground circulation; supply works and extraction remains inactive pending Phase 10. See PHASE_7_REPORT.md for actual route/camera/browser evidence and limitations. The training fixture remains separately accessible.

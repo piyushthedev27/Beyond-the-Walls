@@ -1,3 +1,5 @@
+import { CombatScene } from './CombatScene';
+import { combatFixtures } from '../game/DummyCombat';
 import { CityScene } from './CityScene';
 import { FollowCamera } from '../game/FollowCamera';
 import { BoostVapor } from './BoostVapor';
@@ -81,8 +83,8 @@ function Coordinator({ generation }: { generation: number }) {
         <Box p={[0, -0.26, 0]} s={[0.21, 0.5, 0.23]} color="#d8d4bd" />
         <Box p={[0, -0.65, 0.04]} s={[0.23, 0.34, 0.32]} color="#3e352d" />
       </group>
-      <Box p={[side * 0.14, 1.25, -0.153]} s={[0.06, 0.44, 0.025]} color="#443a30" /><Box p={[side * 0.36, 1.18, 0]} s={[0.17, 0.48, 0.2]} color="#855438" />
-      <Box p={[side * 0.36, 0.9, 0]} s={[0.15, 0.13, 0.17]} color="#c79571" />
+      <Box p={[side * 0.14, 1.25, -0.153]} s={[0.06, 0.44, 0.025]} color="#443a30" /><Box p={[side * 0.36, runtime.level==='combat'?1.4:1.18, 0]} s={[0.17, 0.48, 0.2]} color="#855438" />
+      <Box p={[side * 0.36, runtime.level==='combat'?1.25:0.9, 0]} s={[0.15, 0.13, 0.17]} color="#c79571" />
       <group name={'Socket_Launcher_' + (side < 0 ? 'L' : 'R')} position={[side * 0.3, 0.95, 0]} />
       <group name={'Socket_Blade_' + (side < 0 ? 'L' : 'R')} position={[side * 0.36, 0.9, 0.1]} />
       <group name={'Socket_Exhaust_' + (side < 0 ? 'L' : 'R')} position={[side * 0.25, 0.95, -0.2]} />
@@ -94,8 +96,8 @@ export default function FoundationScene({ generation }: { generation: number }) 
   return <Canvas camera={{ position: [0, 3, 8], fov: 60, near: 0.05, far: 350 }} dpr={[1, 1.5]} gl={{ antialias: true }}>
     <color attach="background" args={['#c9d0cd']} /><fog attach="fog" args={['#c9d0cd', runtime.level==='city'?70:25, runtime.level==='city'?220:65]} />
     <hemisphereLight args={['#fff2d9', '#686653', 2.1]} /><directionalLight position={[-5, 10, 6]} intensity={2.4} />
-    {runtime.level==='city' ? <CityScene/> : fixtures.map(f => <mesh key={f.name} position={[...f.p]} rotation={[f.angle, 0, 0]}><boxGeometry args={[...f.s]} /><meshStandardMaterial color={f.name.includes('ramp') ? '#ac7051' : '#b3ad98'} roughness={1} /></mesh>)}
+    {runtime.level==='city' ? <CityScene/> : (runtime.level==='combat'?combatFixtures:fixtures).map(f => <mesh key={f.name} position={[...f.p]} rotation={[f.angle, 0, 0]}><boxGeometry args={[...f.s]} /><meshStandardMaterial color={f.name.includes('ramp') ? '#ac7051' : '#b3ad98'} roughness={1} /></mesh>)}
     <mesh rotation={[-Math.PI/2,0,0]} position={[0,0.012,6]}><ringGeometry args={[1.25,1.5,32]}/><meshBasicMaterial color="#4b996c"/></mesh><Box p={[0,0.03,6]} s={[1.4,0.025,0.2]} color="#e2eee2"/><Box p={[0,0.03,6]} s={[0.2,0.025,1.4]} color="#e2eee2"/>{runtime.level==='training' && <gridHelper args={[40, 40, '#676f65', '#979b8b']} position={[0, 0.006, 0]} />}
-    <Coordinator generation={generation} /><GrappleCable /><GrappleCable side="right" /><BoostVapor />
+    <Coordinator generation={generation} />{runtime.level==='combat'&&<CombatScene/>}<GrappleCable /><GrappleCable side="right" /><BoostVapor />
   </Canvas>;
 }

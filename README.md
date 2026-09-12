@@ -1,6 +1,6 @@
-# AOT-Lowpoly — Phase 6 camera and traversal
+# AOT-Lowpoly — Phase 8 dummy combat
 
-Local React / TypeScript / Three.js training scene with an original block-built scout, camera-relative ground movement, jumping, mouse look and swept capsule collision. Two independent grapples support aim, flight, attachment, passive tension, release and shared-budget reeling. Boost and both reels share a finite gas tank. Combat, missions and the full city have not been implemented.
+Local React / TypeScript / Three.js training scene with an original block-built scout, camera-relative ground movement, jumping, mouse look and swept capsule collision. Two independent grapples support aim, flight, attachment, passive tension, release and shared-budget reeling. Boost and both reels share a finite gas tank. A bounded fortified city now adds three vertical routes, a plaza, supply and an inactive gate. Stationary dummy combat is available through Practice combat. Moving enemies and missions have not been implemented.
 
 ## Run
 
@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open the address printed by Vite (currently http://127.0.0.2:5173/). Enter test scene, then Start. WASD/arrows move, mouse looks, Space jumps; release and press/hold it again in air to boost. Shift brakes and suppresses boost/reeling. Aim upward at the courtyard beam: Q toggles the left hook, E toggles the right, X releases both and R reels both. Hold R+A for left-only reeling, R+D for right-only, or R+A+D for both. Release R to hold; release Q/X to coast. Each attached hook keeps its own frozen anchor; aim elsewhere before launching the other. P/Escape pauses and releases the mouse. Resume captures it again. Reset restores the spawn. Focus loss pauses and clears held controls. Desktop keyboard and mouse are required.
+Open the address printed by Vite (currently http://127.0.0.2:5173/). Choose Practice combat for the dummy, Enter city for the district, or Enter test scene for traversal fixtures, then Start. WASD/arrows move, mouse looks, Space jumps; release and press/hold it again in air to boost. Shift brakes and suppresses boost/reeling. Aim upward at the courtyard beam: Q toggles the left hook, E toggles the right, X releases both and R reels both. Hold R+A for left-only reeling, R+D for right-only, or R+A+D for both. Release R to hold; release Q/X to coast. Each attached hook keeps its own frozen anchor; aim elsewhere before launching the other. P/Escape pauses and releases the mouse. Resume captures it again. Reset restores the spawn. Focus loss pauses and clears held controls. Desktop keyboard and mouse are required.
 
 Stop project servers before npm ci on Windows; active native bundler files may otherwise be locked.
 
@@ -42,11 +42,15 @@ Run `npm run test:browser` against instrumented production at http://127.0.0.1:4
 - Named launcher, blade, exhaust and camera sockets prepare the placeholder for later phases. Grapple lifecycles now drive two cables; combat is not implemented.
 - Diagnostics include grounded state, contacts, recovery count, renderer metrics and a capsule overlay. Tick state stays outside React/Zustand.
 
-See ODM_Actions_Game_Documentation/PHASE_6_REPORT.md for acceptance results, measurements, design decisions and limitations. Human comfort acceptance remains open. Phase 7 has not started.
+See ODM_Actions_Game_Documentation/PHASE_8_REPORT.md for acceptance results, measurements, design decisions and limitations. Human comfort acceptance remains open. Phase 9 has not started.
 
 
 Phase 4 reeling shares a total 12 m/s shortening budget across requested sides. Each motor ramps rather than starting at full rate. Opposing/incompatible shortening stalls before length commit; collision wins over rope length. Four alternating projection passes bound work to at most eight capsule corrections per tick. Gold is left cable, cyan is right. `npm run test:browser:single` retains the Phase 3 browser regression.
 
-Phase 5: gas starts at 100 units. Boost uses 18 units/s; each accepted reel uses 6 units/s. Empty gas stops motors while hooks can still launch, hold and release. Walking/jumping remain free. Stand still for two seconds on the green pad behind spawn (x=0, z=6) to refill; movement interrupts the wait. There is no passive regeneration. Reset refills the tank; safety recovery preserves it. The vapor toggle in Diagnostics affects visuals only. `test:browser:dual` retains the two-hook browser regression.
+Phase 5: gas starts at 100 units. Boost uses 18 units/s; each accepted reel uses 6 units/s. Empty gas stops motors while hooks can still launch, hold and release. Walking/jumping remain free. Stand still for two seconds on the green pad (x=0, z=6) to refill; movement interrupts the wait. There is no passive regeneration. Reset refills the tank; safety recovery preserves it. The vapor toggle in Diagnostics affects visuals only. `test:browser:dual` retains the two-hook browser regression.
 
-Phase 6: open Camera comfort while ready or paused to choose Comfort or Traversal, adjust base FOV, toggle speed FOV or enable reduced motion. Follow the eight-step practice prompt while playing. The camera handles static obstructions and landing feedback; automated route checks cover 30/60/144 FPS. Human comfort review is still outstanding.
+Phase 6: open Camera comfort while ready or paused to choose Comfort or Traversal, adjust base FOV, toggle speed FOV or enable reduced motion. Follow the eight-step practice prompt in the training scene. The camera handles static obstructions and landing feedback; automated route checks cover 30/60/144 FPS. Human comfort review is still outstanding.
+
+Phase 7 routes: yellow Market roofs to the west, blue Bridge quarter in the centre, purple Watchtower run to the east. Move sideways through the open courtyard before entering a street. Aim at overhead beams and use Q/E and R to climb; release with X and follow the street north to the plaza. Empty gas still permits landing and walking south to the supply pad. The north gate stays inactive until the future mission phase. See the Phase 7 report for test evidence and remaining human-playtest limits.
+
+Phase 8: in Practice combat, walk close to the red rear patch and left-click to slash. Holding does not repeat; click again after recovery. Front body hits cannot finish the dummy. Each swing costs five blade durability, including misses. The green pad restores blades and gas after two stationary seconds. Reset restores the dummy. The city and traversal fixtures are preserved for their existing checks.

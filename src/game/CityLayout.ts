@@ -1,5 +1,5 @@
 /** Original procedural kit, metres, +Y up. One layout owns visuals and collision. */
-export type LevelId = 'training' | 'city';
+export type LevelId = 'training' | 'city' | 'combat';
 export type CityPart = { name:string; p:[number,number,number]; s:[number,number,number]; angle:number; color:string; solid:boolean; grapple:boolean };
 export const cityParts: CityPart[]=[];
 function part(name:string,p:CityPart['p'],s:CityPart['s'],color:string,solid=true,grapple=true,angle=0){cityParts.push({name,p,s,color,solid,grapple,angle});}
@@ -19,9 +19,9 @@ function house(id:string,x:number,z:number,h:number,w=6,d=10){
 export const cityRoutes = [
  {id:'low',name:'Market roofs',x:-24,height:8,color:'#d4ad55'},
  {id:'mid',name:'Bridge quarter',x:0,height:18,color:'#5996a5'},
- {id:'high',name:'Watchtower run',x:24,height:34,color:'#a37896'},
+ {id:'high',name:'Watchtower run',x:24,height:28,color:'#a37896'},
 ] as const;
-export const routeStations=[0,-16,-32,-48] as const;
+export const routeStations=[0,-12,-24,-36] as const;
 export const cityAnchors=cityRoutes.flatMap(r=>routeStations.flatMap((z,index)=>[-1,1].map(side=>({
  id:r.id+'-'+index+'-'+side,owner:r.id+' beam '+index,route:r.id,index,
  point:{x:r.x+side*2,y:r.height-0.3,z},normal:{x:0,y:-1,z:0},enabled:true,
@@ -38,12 +38,16 @@ for(const r of cityRoutes){
  for(let z=8;z>=-54;z-=4)part(r.id+' waymark',[r.x,0.03,z],[0.5,0.035,1.4],r.color,false,false);
 }
 // Walkable transverse bridge; 9.7 m clearance beneath. City routes pass under it.
-part('Quarter bridge',[0,10,-24],[20,0.6,4],stone);
-for(const z of [-26,-22])part('Bridge parapet',[0,10.8,z],[20,1,0.25],stone);
+part('Quarter bridge',[-12,10,-18],[16,0.6,4],stone);
+for(const z of [-20,-16])part('Bridge parapet',[-12,10.8,z],[16,1,0.25],stone);
 // A deliberately generous 3 m alley, away from the primary recovery streets.
 house('Alley west',-53,-20,6);house('Alley east',-44,-20,6);
 // Plaza is 64 x 18 m with unobstructed north/south access and side anchor towers.
 part('Plaza paving',[0,0.018,-62],[64,0.025,18],'#c9bea5',false,false);
+for(const z of [-54,-68]){
+ for(const x of [-18,18])part('Plaza arcade pier',[x,8,z],[2,16,2],stone);
+ part('Plaza arcade beam',[0,16,z],[38,0.8,1.5],stone);
+}
 for(const x of [-38,38])house('Plaza tower '+x,x,-61,24,8);
 house('Chapel',50,-43,17,12);house('Chapel bell tower',50,-57,31,6);
 for(const x of [-58,58])for(const z of [4,24,44])house('Outer house '+x+' '+z,x,z,7+(z%3),8);
@@ -78,4 +82,3 @@ export function cityLocation(p:{x:number;y:number;z:number}){
  const r=cityRoutes.find(r=>Math.abs(p.x-r.x)<5);
  return r ? r.name+' · '+r.height+' m anchors · north to plaza' : 'City district · return south to supply';
 }
-

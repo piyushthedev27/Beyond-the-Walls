@@ -63,3 +63,11 @@ Phase 5 results are recorded in PHASE_5_REPORT.md: 82 automated tests plus boost
 ## Phase 6 execution — 12 September 2026
 
 93 automated tests pass. Scripted practice route completes at 30/60/144 render FPS in 230 fixed ticks with identical final position, full gas and zero recoveries. Six camera, seven boost, seven dual-hook and ten movement browser checks pass, as does ordinary production smoke. See PHASE_6_REPORT.md and test-results/phase6-* for evidence and limits. Human prolonged-play comfort review remains open; automated checks do not close that gate. Phase 7 has not started.
+
+## Phase 7 execution — 12 September 2026
+
+98 automated tests pass, including six single/dual city route runs, all 24 handoff anchors, zero-gas landing/return/refill, bridge/alley/roof fixtures and inactive gate/bounds behavior. Seven city, seven dual-hook, seven gas and six camera browser checks pass, plus ordinary production smoke. Ten reloads plateau renderer resources. PHASE_7_REPORT.md records measured performance and explicitly leaves human comfort, novice route review and high-route timing unqualified. Phase 8 has not started.
+
+## Phase 8 execution — 12 September 2026
+
+114 tests pass, including 16 combat tests covering active-only hits, front/rear classification, real-wall and near-surface occlusion, 60 m/s intermediate contact, rotational sweep, dedupe, durability/refill, reset/interrupt and queued-edge cancellation. Seven combat, seven dual-hook and seven boost browser checks pass; ordinary production confirms a real mouse nape hit and no diagnostics/errors. PHASE_8_REPORT.md records measurements and evidence. Moving enemies and full mission/combat acceptance remain future work.
