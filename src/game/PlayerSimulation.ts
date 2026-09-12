@@ -1,3 +1,6 @@
+import { cityParts, cityAnchors, type LevelId } from './CityLayout';
+import { PracticeRoute } from './PracticeRoute';
+import { softAccelerationScale } from './FollowCamera';
 import { GasTank, gasConfig } from './GasTank';
 import { DualGrapple, reelSelection } from './DualGrapple';
 import { type Hit } from './SingleGrapple';
@@ -17,19 +20,21 @@ export const fixtures = [
   { name: 'Steep ramp', p: [-7, 1.7, 6], s: [4, 0.4, 4], angle: Math.PI / 3 },
 ] as const;
 let initialization: Promise<void> | undefined;
-export async function createPlayerSimulation() {
+export async function createPlayerSimulation(level: LevelId = 'training') {
   await (initialization ??= RAPIER.init());
-  return new PlayerSimulation();
+  return new PlayerSimulation(level);
 }
 
 /** The static Rapier world supplies sweeps only; this controller owns velocity and time. */
 export class PlayerSimulation {
+  readonly route = new PracticeRoute();
   readonly gas = new GasTank();
   boosting = false;
   boostScale = 0;
   refilling = false;
+  supplyHoldSeconds = 0;
   private jumpHoldBlocked = false;
-  readonly aimPoints = [{ x:0, y:8.5, z:-4 }, { x:11, y:10, z:-10 }];
+  get aimPoints() { return this.level==='city' ? cityAnchors.map(a=>a.point).sort((a,b)=>Math.hypot(a.x-this.position.x,a.y-this.position.y,a.z-this.position.z)-Math.hypot(b.x-this.position.x,b.y-this.position.y,b.z-this.position.z)).slice(0,8) : [{ x:0, y:8.5, z:-4 }, { x:11, y:10, z:-10 }]; }
   readonly grapples = new DualGrapple();
   readonly hook = this.grapples.left;
   readonly hookRight = this.grapples.right;
@@ -43,14 +48,20 @@ export class PlayerSimulation {
   velocity: Vec = { x: 0, y: 0, z: 0 };
   grounded = false;
   yaw = 0;
+  previousYaw = 0;
+  landingCompression = 0;
   recoveries = 0;
   contacts = 0;
   penetration = 0;
   private cameraShape = new RAPIER.Ball(0.2);
   private safe = { ...this.position };
-  constructor() {
-    for (const f of fixtures) this.world.createCollider(RAPIER.ColliderDesc.cuboid(f.s[0] / 2, f.s[1] / 2, f.s[2] / 2)
+  outsideCity = false;
+  private eligible = new Set<number>();
+  constructor(readonly level: LevelId = 'training') {
+    for (const f of (level === 'city' ? cityParts.filter(p=>p.solid) : fixtures)) { const c = this.world.createCollider(RAPIER.ColliderDesc.cuboid(f.s[0] / 2, f.s[1] / 2, f.s[2] / 2)
       .setTranslation(f.p[0], f.p[1], f.p[2]).setRotation({ x: Math.sin(f.angle / 2), y: 0, z: 0, w: Math.cos(f.angle / 2) }));
+      if ('grapple' in f ? f.grapple : f.p[1]>0) this.eligible.add(c.handle);
+    }
     this.collider = this.world.createCollider(RAPIER.ColliderDesc.capsule(0.55, 0.35).setTranslation(0, 0.92, 3));
     this.controller = this.world.createCharacterController(0.01);
     this.controller.disableAutostep();
@@ -60,10 +71,10 @@ export class PlayerSimulation {
     this.controller.setApplyImpulsesToDynamicBodies(false);
     this.world.step();
   }
-  reset() { this.grapples.reset(); this.gas.reset(); this.boosting=false; this.boostScale=0; this.jumpHoldBlocked=false;
+  reset() { this.outsideCity=false; this.route.reset(); this.grapples.reset(); this.gas.reset(); this.boosting=false; this.boostScale=0; this.jumpHoldBlocked=false;this.supplyHoldSeconds=0;
     this.position = { x: 0, y: 0.92, z: 3 }; this.previous = { ...this.position };
     this.safe = { ...this.position }; this.velocity = { x: 0, y: 0, z: 0 };
-    this.grounded = false; this.yaw = 0; this.recoveries = 0;
+    this.grounded = false; this.yaw = this.previousYaw = 0; this.landingCompression=0; this.recoveries = 0;
     this.collider.setTranslation(this.position); this.world.step();
   }
   private recover() {
@@ -73,6 +84,7 @@ export class PlayerSimulation {
     this.collider.setTranslation(this.position); this.world.step();
   }
   step(dt: number, input: Controls) {
+    if(this.outsideCity)return;
     if (![...Object.values(this.position), ...Object.values(this.velocity)].every(Number.isFinite)) { this.recover(); return; }
     this.hook.aim(this, this.aimOrigin, this.aimDirection);
     this.hookRight.candidate = this.hook.candidate;
@@ -81,6 +93,9 @@ export class PlayerSimulation {
     this.hook.begin(this, dt, !!input.hook, !!input.cancel);
     this.hookRight.begin(this, dt, !!input.hookRight, !!input.cancel);
     input.hook = input.hookRight = input.cancel = false;
+    this.previousYaw=this.yaw;
+    this.landingCompression*=Math.exp(-12*dt);
+    const wasGrounded=this.grounded;
     this.previous = { ...this.position };
     const length = Math.max(1, Math.hypot(input.x, input.z));
     const x = (input.x * Math.cos(input.yaw) - input.z * Math.sin(input.yaw)) / length;
@@ -107,7 +122,7 @@ export class PlayerSimulation {
     this.boostScale=boostRequested?fuelScale:0; this.boosting=this.boostScale>0;
     if(this.boosting){
       const pitch=Math.max(-gasConfig.pitchLimit,Math.min(gasConfig.pitchLimit,input.pitch));
-      const acceleration=gasConfig.boostAcceleration*dt*this.boostScale;
+      const acceleration=gasConfig.boostAcceleration*dt*this.boostScale*softAccelerationScale(Math.hypot(this.velocity.x,this.velocity.y,this.velocity.z));
       this.velocity.x-=Math.sin(input.yaw)*Math.cos(pitch)*acceleration;
       this.velocity.y-=Math.sin(pitch)*acceleration;
       this.velocity.z-=Math.cos(input.yaw)*Math.cos(pitch)*acceleration;
@@ -118,6 +133,7 @@ export class PlayerSimulation {
     if (magnitude > 60) for (const axis of ['x', 'y', 'z'] as const) this.velocity[axis] *= 60 / magnitude;
     this.controller.computeColliderMovement(this.collider, { x: this.velocity.x * dt, y: this.velocity.y * dt, z: this.velocity.z * dt });
     const movement = this.controller.computedMovement();
+    const impactSpeed=Math.max(0,-this.velocity.y);
     this.contacts = this.controller.numComputedCollisions();
     let walkableContact = false;
     for (let i = 0; i < this.contacts; i++) {
@@ -128,9 +144,11 @@ export class PlayerSimulation {
       if (dot < 0) { this.velocity.x -= dot * n.x; this.velocity.y -= dot * n.y; this.velocity.z -= dot * n.z; }
     }
     this.grounded = this.controller.computedGrounded() && walkableContact;
+    if(this.grounded && !wasGrounded && impactSpeed>2) this.landingCompression=Math.min(0.12,impactSpeed*0.008);
     if (this.grounded) this.velocity.y = 0;
     this.position.x += movement.x; this.position.y += movement.y; this.position.z += movement.z;
-    if (!Object.values(this.position).every(Number.isFinite) || this.position.y < -10 || Math.abs(this.position.x) > 22 || Math.abs(this.position.z) > 22) {
+    if (!Object.values(this.position).every(Number.isFinite) || this.position.y < -10 || Math.abs(this.position.x) > (this.level==='city'?80:22) || Math.abs(this.position.z) > (this.level==='city'?80:22)) {
+      if(this.level==='city'){this.outsideCity=true;this.grapples.release('Outside city boundary');return;}
       this.grapples.release('Outside training area');
       this.position = { ...this.safe }; this.previous = { ...this.safe }; this.velocity = { x: 0, y: 0, z: 0 }; this.recoveries++;
     }
@@ -150,8 +168,10 @@ export class PlayerSimulation {
     });
     if (this.penetration > 0.03) this.recover();
     else if (this.grounded) this.safe = { ...this.position };
-    this.refilling = this.grounded && Math.hypot(this.position.x-gasConfig.supplyX,this.position.z-gasConfig.supplyZ)<=gasConfig.supplyRadius;
-    if(this.refilling) this.gas.refill(dt);
+    this.refilling = this.grounded && Math.hypot(this.velocity.x,this.velocity.z)<0.2 && Math.hypot(this.position.x-gasConfig.supplyX,this.position.z-gasConfig.supplyZ)<=gasConfig.supplyRadius;
+    this.supplyHoldSeconds=this.refilling?this.supplyHoldSeconds+dt:0;
+    if(this.supplyHoldSeconds+1e-8>=gasConfig.refillSeconds) this.gas.refill();
+    this.route.update({y:this.position.y,grounded:this.grounded,left:this.hook.attached,right:this.hookRight.attached,reeling:this.hook.lengthRate<0||this.hookRight.lengthRate<0,boosting:this.boosting,gas:this.gas.amount,refilling:this.refilling,recovered:this.recoveries>0});
     if (Math.hypot(x, z) > 0.01) {
       const target = Math.atan2(x, z), difference = Math.atan2(Math.sin(target - this.yaw), Math.cos(target - this.yaw));
       this.yaw += Math.max(-10 * dt, Math.min(10 * dt, difference));
@@ -161,7 +181,7 @@ export class PlayerSimulation {
     const hit = this.world.castRayAndGetNormal(new RAPIER.Ray(origin, dir), max, true, undefined, undefined, this.collider);
     return hit ? { id: hit.collider.handle, distance: hit.timeOfImpact, normal: hit.normal, point: { x: origin.x + dir.x * hit.timeOfImpact, y: origin.y + dir.y * hit.timeOfImpact, z: origin.z + dir.z * hit.timeOfImpact } } : null;
   }
-  validAnchor(id: number) { const collider = this.world.getCollider(id); return !!collider && collider.isEnabled() && collider.handle !== this.collider.handle && collider.translation().y > 0; }
+  validAnchor(id: number) { const collider = this.world.getCollider(id); return !!collider && collider.isEnabled() && collider.handle !== this.collider.handle && this.eligible.has(id); }
   sweepCorrection(delta: Vec) {
     this.controller.disableSnapToGround();
     this.controller.computeColliderMovement(this.collider, delta);
@@ -177,15 +197,3 @@ export class PlayerSimulation {
   }
   dispose() { this.world.removeCharacterController(this.controller); this.world.free(); }
 }
-
-
-
-
-
-
-
-
-
-
-
-

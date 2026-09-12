@@ -114,3 +114,7 @@ The single left hook is now implemented and tested: Q toggle, X release, R reel,
 ## Phase 4 implementation — 2026-09-11
 
 Both independent hooks are implemented: Q/E toggle sides, X releases both, R reels both, R+A/D selects a side and R+A+D requests both. Four alternating joint passes check separation feasibility and collision before shortening commits. A shared total 12 m/s shortening budget is split across requested motors; a single side can use all of it. Gas accounting and boost remain Phase 5. PHASE_4_REPORT.md records the tests and limitations.
+
+## Phase 5 implementation — 2026-09-12
+
+Boost and both reels now share 100 gas units. Initial rates: boost 18 units/s, each accepted reel 6 units/s; boost acceleration 28 m/s² with ±45-degree pitch bound. Ground jump requires Space release/repress before boost. Brake suppresses motors. Partial fuel scales requested work; stalled reel reservations remain unspent until a later tick rather than being redistributed during collision resolution. Empty gas preserves free movement and hook hold/release. See PHASE_5_REPORT.md for tests and limits.

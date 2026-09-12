@@ -134,3 +134,7 @@ Mouse-captured yaw/pitch and a five-metre follow offset now use a 0.2 m sphere q
 ## Phase 3 aiming camera — 2026-09-11
 
 A 0.7 m shoulder offset keeps the player away from the center-view grapple ray. Hook selection uses the rendered camera direction but independently validates the launch path from the simulation root. Broader camera comfort tuning remains Phase 6.
+
+## Phase 6 implementation evidence — 12 September 2026
+
+Comfort/Traversal presets, user FOV controls, reduced motion, bounded anticipation, two-sweep camera obstruction handling, history reset, interpolated heading and landing compression are implemented. Close overlap hides the player. See PHASE_6_REPORT.md for exact behavior, measured evidence and remaining human comfort acceptance. Camera obstruction protection is always on; no shake, roll or motion blur is introduced.

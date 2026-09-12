@@ -57,3 +57,9 @@ Final novice session: someone unfamiliar with implementation can start, understa
 The original scenario table remains the full-project acceptance contract. Contrary to the historical introductory statement, implementation now exists: PHASE_1_REPORT.md, PHASE_2_REPORT.md and PHASE_3_REPORT.md record tests actually run. Phase 3 covers single-rope P01–P05 and relevant collision/obstruction/recovery/pause cases; dual, gas, combat and mission gates remain future work.
 
 Phase 4 evidence is now recorded in PHASE_4_REPORT.md: 64 passing unit tests plus dual/single/ground browser checks. This covers independent-side P10 and relevant P05/P06 pair feasibility, release, same/opposed anchors and selected-side reeling. Gas P09 and the broader mission/release gates remain future work.
+
+Phase 5 results are recorded in PHASE_5_REPORT.md: 82 automated tests plus boost, supply, dual-hook and ground browser checks. Shared-rate/partial fuel, brake suppression, empty-gas movement, refill interruption and effects-flag independence now have evidence. Long-duration release qualification remains future work.
+
+## Phase 6 execution — 12 September 2026
+
+93 automated tests pass. Scripted practice route completes at 30/60/144 render FPS in 230 fixed ticks with identical final position, full gas and zero recoveries. Six camera, seven boost, seven dual-hook and ten movement browser checks pass, as does ordinary production smoke. See PHASE_6_REPORT.md and test-results/phase6-* for evidence and limits. Human prolonged-play comfort review remains open; automated checks do not close that gate. Phase 7 has not started.

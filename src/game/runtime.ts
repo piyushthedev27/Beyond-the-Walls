@@ -1,3 +1,5 @@
+import type { LevelId } from './CityLayout';
+import { defaultCameraSettings } from './FollowCamera';
 import type { Controls, PlayerSimulation } from './PlayerSimulation';
 import { FixedClock } from './FixedClock';
 
@@ -5,10 +7,14 @@ export type Phase = 'MENU' | 'LOADING' | 'READY' | 'PLAYING' | 'PAUSED' | 'ERROR
 type Listener = () => void;
 
 export class FoundationRuntime {
+  level: LevelId = 'training';
   readonly clock = new FixedClock();
   simulation: PlayerSimulation | null = null;
   debugCapsule = false;
   effectsEnabled = true;
+  cameraSettings = defaultCameraSettings();
+  cameraRevision = 0;
+  cameraMetrics = { fov:65, boom:5, queries:0, faded:false };
   input: Controls = { x: 0, z: 0, jump: false, brake: false, yaw: 0, pitch: 0.2 };
   phase: Phase = 'MENU';
   error = '';
@@ -80,11 +86,7 @@ export class FoundationRuntime {
   }
 
   advance(delta: number) {
-    if (this.phase === 'PLAYING') this.clock.advance(delta, dt => this.simulation?.step(dt, this.input));
+    if (this.phase === 'PLAYING') {this.clock.advance(delta, dt => this.simulation?.step(dt, this.input));if(this.simulation?.outsideCity)this.fail('You left the city boundary. Retry to return to the courtyard.');}
   }
 }
 export const runtime = new FoundationRuntime();
-
-
-
-

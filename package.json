@@ -14,11 +14,13 @@
     "build": "npm run typecheck && vite build",
     "build:debug": "npm run typecheck && vite build --mode debug --outDir dist-debug",
     "preview": "vite preview --host 127.0.0.1",
-    "test:browser": "node scripts/phase4-browser-check.mjs",
+    "test:browser": "node scripts/phase6-browser-check.mjs",
+    "test:browser:dual": "node scripts/phase4-browser-check.mjs",
     "test:browser:single": "node scripts/phase3-browser-check.mjs",
     "test:browser:movement": "node scripts/phase2-browser-check.mjs",
-    "test:browser:production": "node scripts/phase4-production-smoke.mjs",
-    "test:browser:foundation": "node scripts/browser-check.mjs"
+    "test:browser:production": "node scripts/phase6-production-smoke.mjs",
+    "test:browser:foundation": "node scripts/browser-check.mjs",
+    "test:browser:boost": "node scripts/phase5-browser-check.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.20.0",
@@ -47,6 +49,3 @@
     "vitest": "5.0.0"
   }
 }
-
-
-

@@ -1,6 +1,6 @@
-# AOT-Lowpoly — Phase 4 dual grapple
+# AOT-Lowpoly — Phase 6 camera and traversal
 
-Local React / TypeScript / Three.js training scene with an original block-built scout, camera-relative ground movement, jumping, mouse look and swept capsule collision. Two independent grapples support aim, flight, attachment, passive tension, release and shared-budget reeling. Gas, boost, combat, missions and the full city have not been implemented.
+Local React / TypeScript / Three.js training scene with an original block-built scout, camera-relative ground movement, jumping, mouse look and swept capsule collision. Two independent grapples support aim, flight, attachment, passive tension, release and shared-budget reeling. Boost and both reels share a finite gas tank. Combat, missions and the full city have not been implemented.
 
 ## Run
 
@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open the address printed by Vite (currently http://127.0.0.2:5173/). Enter test scene, then Start. WASD/arrows move, mouse looks, Space jumps and Shift brakes. Aim upward at the courtyard beam: Q toggles the left hook, E toggles the right, X releases both and R reels both. Hold R+A for left-only reeling, R+D for right-only, or R+A+D for both. Release R to hold; release Q/X to coast. Each attached hook keeps its own frozen anchor; aim elsewhere before launching the other. P/Escape pauses and releases the mouse. Resume captures it again. Reset restores the spawn. Focus loss pauses and clears held controls. Desktop keyboard and mouse are required.
+Open the address printed by Vite (currently http://127.0.0.2:5173/). Enter test scene, then Start. WASD/arrows move, mouse looks, Space jumps; release and press/hold it again in air to boost. Shift brakes and suppresses boost/reeling. Aim upward at the courtyard beam: Q toggles the left hook, E toggles the right, X releases both and R reels both. Hold R+A for left-only reeling, R+D for right-only, or R+A+D for both. Release R to hold; release Q/X to coast. Each attached hook keeps its own frozen anchor; aim elsewhere before launching the other. P/Escape pauses and releases the mouse. Resume captures it again. Reset restores the spawn. Focus loss pauses and clears held controls. Desktop keyboard and mouse are required.
 
 Stop project servers before npm ci on Windows; active native bundler files may otherwise be locked.
 
@@ -32,7 +32,7 @@ npm run build:debug
 npm run preview -- --outDir dist-debug --port 4174
 ```
 
-Run `npm run test:browser` after starting a server. Set TEST_URL to its printed URL, TEST_OUTPUT to an evidence directory, and BROWSER_EXECUTABLE to an installed Chromium executable if the default Playwright browser is unavailable. Set TEST_DEBUG=0 for ordinary production. The dual-grapple browser script defaults to instrumented production at http://127.0.0.1:4174/. Use test:browser:movement for the ground regression suite and test:browser:production for the ordinary-build dual-grapple smoke at port 4175. The historical Phase 1 browser script is retained as scripts/browser-check.mjs and is not the current gameplay acceptance suite.
+Run `npm run test:browser` against instrumented production at http://127.0.0.1:4174/. Set BROWSER_EXECUTABLE if the default Playwright browser is unavailable. `test:browser:production` uses ordinary production at port 4175. Historical movement, single-hook, dual-hook and boost suites remain under their named scripts; these support TEST_URL and TEST_OUTPUT overrides.
 
 ## Implementation
 
@@ -42,7 +42,11 @@ Run `npm run test:browser` after starting a server. Set TEST_URL to its printed 
 - Named launcher, blade, exhaust and camera sockets prepare the placeholder for later phases. Grapple lifecycles now drive two cables; combat is not implemented.
 - Diagnostics include grounded state, contacts, recovery count, renderer metrics and a capsule overlay. Tick state stays outside React/Zustand.
 
-See ODM_Actions_Game_Documentation/PHASE_4_REPORT.md for acceptance results, measurements, design decisions and limitations. Phase 5 requires the next instruction.
+See ODM_Actions_Game_Documentation/PHASE_6_REPORT.md for acceptance results, measurements, design decisions and limitations. Human comfort acceptance remains open. Phase 7 has not started.
 
 
 Phase 4 reeling shares a total 12 m/s shortening budget across requested sides. Each motor ramps rather than starting at full rate. Opposing/incompatible shortening stalls before length commit; collision wins over rope length. Four alternating projection passes bound work to at most eight capsule corrections per tick. Gold is left cable, cyan is right. `npm run test:browser:single` retains the Phase 3 browser regression.
+
+Phase 5: gas starts at 100 units. Boost uses 18 units/s; each accepted reel uses 6 units/s. Empty gas stops motors while hooks can still launch, hold and release. Walking/jumping remain free. Stand still for two seconds on the green pad behind spawn (x=0, z=6) to refill; movement interrupts the wait. There is no passive regeneration. Reset refills the tank; safety recovery preserves it. The vapor toggle in Diagnostics affects visuals only. `test:browser:dual` retains the two-hook browser regression.
+
+Phase 6: open Camera comfort while ready or paused to choose Comfort or Traversal, adjust base FOV, toggle speed FOV or enable reduced motion. Follow the eight-step practice prompt while playing. The camera handles static obstructions and landing feedback; automated route checks cover 30/60/144 FPS. Human comfort review is still outstanding.

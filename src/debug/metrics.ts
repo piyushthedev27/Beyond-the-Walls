@@ -39,6 +39,7 @@ export function snapshot() {
   const sum = sorted.reduce((total, n) => total + n, 0);
   const p = (q: number) => sorted[Math.max(0, Math.ceil(count * q) - 1)] ?? 0;
   return {
+    level:runtime.level, outsideCity:runtime.simulation?.outsideCity??false, camera: {...runtime.cameraMetrics}, route:runtime.simulation?{stage:runtime.simulation.route.stage,complete:runtime.simulation.route.complete,invalid:runtime.simulation.route.invalid}:null,
     gas: runtime.simulation ? { amount:runtime.simulation.gas.amount,spent:runtime.simulation.gas.spent,refilled:runtime.simulation.gas.refilled,boosting:runtime.simulation.boosting,boostScale:runtime.simulation.boostScale,refilling:runtime.simulation.refilling } : null,
     rightHook: runtime.simulation ? { state: runtime.simulation.hookRight.state, length: runtime.simulation.hookRight.length, lengthRate: runtime.simulation.hookRight.lengthRate, residual: runtime.simulation.hookRight.residual, iterations: runtime.simulation.hookRight.iterations, queries: runtime.simulation.hookRight.queries, launches: runtime.simulation.hookRight.launches, reason: runtime.simulation.hookRight.reason, anchor: runtime.simulation.hookRight.anchor } : null,
     pairStalled: runtime.simulation?.grapples.pairStalled ?? false,
@@ -62,7 +63,3 @@ export function attachDiagnostics() {
   window.__foundation = { snapshot, resetSamples };
   return () => { delete window.__foundation; };
 }
-
-
-
-

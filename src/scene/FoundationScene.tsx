@@ -1,8 +1,10 @@
+import { CityScene } from './CityScene';
+import { FollowCamera } from '../game/FollowCamera';
 import { BoostVapor } from './BoostVapor';
 import { GrappleCable } from './GrappleCable';
 import { useEffect, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Group, Mesh, Vector3 } from 'three';
+import { Group, Mesh, Vector3, PerspectiveCamera } from 'three';
 import { runtime } from '../game/runtime';
 import { createPlayerSimulation, fixtures } from '../game/PlayerSimulation';
 import { DEBUG, recordFrame, recordRenderer, setGpu } from '../debug/metrics';
@@ -14,8 +16,8 @@ function Coordinator({ generation }: { generation: number }) {
   const player = useRef<Group>(null), left = useRef<Group>(null), right = useRef<Group>(null);
   const { gl, size, camera } = useThree();
   const capsule = useRef<Mesh>(null);
-  const distance = useRef(1);
-  const pivot = useRef(new Vector3());
+  const follow = useRef(new FollowCamera());
+
   const forward = useRef(new Vector3());
   useEffect(() => {
     let active = true;
@@ -25,7 +27,7 @@ function Coordinator({ generation }: { generation: number }) {
     gl.domElement.addEventListener('webglcontextlost', lost);
     const context = gl.getContext(), extension = context.getExtension('WEBGL_debug_renderer_info');
     if (DEBUG) setGpu(extension ? String(context.getParameter(extension.UNMASKED_RENDERER_WEBGL)) : 'Unavailable');
-    void createPlayerSimulation().then(sim => {
+    void createPlayerSimulation(runtime.level).then(sim => {
       if (!active) { sim.dispose(); return; }
       owned = sim; runtime.simulation = sim; runtime.ready(generation);
     }).catch(() => { if (active) runtime.fail('Collision initialization failed. Retry to reload the scene.', generation); });
@@ -48,19 +50,20 @@ function Coordinator({ generation }: { generation: number }) {
     if (sim && player.current) {
       const a = runtime.phase === 'PLAYING' ? runtime.clock.alpha : 1;
       player.current.position.set(sim.previous.x + (sim.position.x - sim.previous.x) * a, sim.previous.y + (sim.position.y - sim.previous.y) * a - 0.9, sim.previous.z + (sim.position.z - sim.previous.z) * a);
-      player.current.rotation.y = sim.yaw;
+      const yawDelta=Math.atan2(Math.sin(sim.yaw-sim.previousYaw),Math.cos(sim.yaw-sim.previousYaw));
+      player.current.rotation.y = sim.previousYaw+yawDelta*a;
+      player.current.scale.y=1-sim.landingCompression;
+      if(capsule.current){capsule.current.scale.y=1/player.current.scale.y;capsule.current.position.y=0.9/player.current.scale.y;}
       const stride = sim.grounded ? Math.sin(runtime.clock.seconds * 12) * Math.min(0.55, Math.hypot(sim.velocity.x, sim.velocity.z) * 0.08) : -0.25;
       if (left.current) left.current.rotation.x = stride;
       if (right.current) right.current.rotation.x = -stride;
-      pivot.current.copy(player.current.position).add(new Vector3(0, 1.5, 0));
-      const { yaw, pitch } = runtime.input;
-      // Shoulder offset keeps the character out of the center-view grapple ray.
-      pivot.current.x += Math.cos(yaw) * 0.7; pivot.current.z -= Math.sin(yaw) * 0.7;
-      const offset = { x: Math.sin(yaw) * Math.cos(pitch) * 5, y: Math.sin(pitch) * 5, z: Math.cos(yaw) * Math.cos(pitch) * 5 };
-      const safe = sim.cameraDistance(pivot.current, offset);
-      distance.current = safe < distance.current ? safe : Math.min(safe, distance.current + delta * 2);
-      camera.position.set(pivot.current.x + offset.x * distance.current, pivot.current.y + offset.y * distance.current, pivot.current.z + offset.z * distance.current);
-      camera.lookAt(pivot.current);
+      const root={x:player.current.position.x,y:player.current.position.y+0.9,z:player.current.position.z};
+      follow.current.update(root,sim.velocity,runtime.input.yaw,runtime.input.pitch,delta,runtime.generation*100000+sim.recoveries+runtime.cameraRevision*100000000,runtime.cameraSettings,(origin,offset)=>sim.cameraDistance(origin,offset));
+      const rig=follow.current;
+      camera.position.set(rig.position.x,rig.position.y,rig.position.z);camera.up.set(0,1,0);camera.lookAt(camera.position.x-Math.sin(runtime.input.yaw)*Math.cos(runtime.input.pitch),camera.position.y-Math.sin(runtime.input.pitch),camera.position.z-Math.cos(runtime.input.yaw)*Math.cos(runtime.input.pitch));
+      if(camera instanceof PerspectiveCamera && camera.fov!==rig.fov){camera.fov=rig.fov;camera.updateProjectionMatrix();}
+      player.current.visible=!rig.fadePlayer;
+      runtime.cameraMetrics={fov:rig.fov,boom:rig.boom,queries:rig.queries,faded:rig.fadePlayer};
     }
     if (DEBUG) {
       recordFrame(delta * 1000);
@@ -88,16 +91,11 @@ function Coordinator({ generation }: { generation: number }) {
   </group>;
 }
 export default function FoundationScene({ generation }: { generation: number }) {
-  return <Canvas camera={{ position: [0, 3, 8], fov: 60, near: 0.05, far: 120 }} dpr={[1, 1.5]} gl={{ antialias: true }}>
-    <color attach="background" args={['#c9d0cd']} /><fog attach="fog" args={['#c9d0cd', 25, 65]} />
+  return <Canvas camera={{ position: [0, 3, 8], fov: 60, near: 0.05, far: 350 }} dpr={[1, 1.5]} gl={{ antialias: true }}>
+    <color attach="background" args={['#c9d0cd']} /><fog attach="fog" args={['#c9d0cd', runtime.level==='city'?70:25, runtime.level==='city'?220:65]} />
     <hemisphereLight args={['#fff2d9', '#686653', 2.1]} /><directionalLight position={[-5, 10, 6]} intensity={2.4} />
-    {fixtures.map(f => <mesh key={f.name} position={[...f.p]} rotation={[f.angle, 0, 0]}><boxGeometry args={[...f.s]} /><meshStandardMaterial color={f.name.includes('ramp') ? '#ac7051' : '#b3ad98'} roughness={1} /></mesh>)}
-    <mesh rotation={[-Math.PI/2,0,0]} position={[0,0.012,6]}><ringGeometry args={[1.25,1.5,32]}/><meshBasicMaterial color="#4b996c"/></mesh><Box p={[0,0.03,6]} s={[1.4,0.025,0.2]} color="#e2eee2"/><Box p={[0,0.03,6]} s={[0.2,0.025,1.4]} color="#e2eee2"/><gridHelper args={[40, 40, '#676f65', '#979b8b']} position={[0, 0.006, 0]} />
+    {runtime.level==='city' ? <CityScene/> : fixtures.map(f => <mesh key={f.name} position={[...f.p]} rotation={[f.angle, 0, 0]}><boxGeometry args={[...f.s]} /><meshStandardMaterial color={f.name.includes('ramp') ? '#ac7051' : '#b3ad98'} roughness={1} /></mesh>)}
+    <mesh rotation={[-Math.PI/2,0,0]} position={[0,0.012,6]}><ringGeometry args={[1.25,1.5,32]}/><meshBasicMaterial color="#4b996c"/></mesh><Box p={[0,0.03,6]} s={[1.4,0.025,0.2]} color="#e2eee2"/><Box p={[0,0.03,6]} s={[0.2,0.025,1.4]} color="#e2eee2"/>{runtime.level==='training' && <gridHelper args={[40, 40, '#676f65', '#979b8b']} position={[0, 0.006, 0]} />}
     <Coordinator generation={generation} /><GrappleCable /><GrappleCable side="right" /><BoostVapor />
   </Canvas>;
 }
-
-
-
-
-

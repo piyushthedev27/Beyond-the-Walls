@@ -155,3 +155,7 @@ Combat plaza provides a loop around the giant's back at nape height, multiple bu
 Backdrop walls/mountains establish scale with simplified meshes; nonplayable skyline has no unnecessary collision. Static environment collision is independent of LOD/draw distance, so low quality cannot change routes or make anchors disappear.
 
 Acceptance: complete all three routes, traverse each with one and two hooks, recover on foot with zero gas, approach nape from both sides, refill and extract. References R05/R07 for routes; R06/R08 for modular kit; R14/R15 for plaza.
+
+## Phase 5 supply fixture — 2026-09-12
+
+The local training courtyard has a green supply pad at (0, 0, 6), radius 1.5 m. Stand grounded and stationary for two seconds to refill gas; interruption resets the wait. Blade resources and mission supply presentation remain unimplemented. See PHASE_5_REPORT.md.
