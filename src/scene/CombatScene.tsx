@@ -5,7 +5,7 @@ import { bladePose, dummyZones } from '../game/DummyCombat';
 import { runtime } from '../game/runtime';
 import { DEBUG } from '../debug/metrics';
 
-function Blade({side}:{side:number}){
+export function Blade({side}:{side:number}){
  const ref=useRef<Mesh>(null),direction=useRef(new Vector3()),axis=useRef(new Vector3(0,0,1));
  useFrame(()=>{
   const s=runtime.simulation,m=ref.current;if(!s||!m)return;

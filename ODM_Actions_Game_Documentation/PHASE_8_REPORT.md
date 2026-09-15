@@ -35,11 +35,11 @@ Shared blade durability starts at 100 and spends 5 once per accepted swing, incl
 | Dummy grapple eligibility / broad phase | PASS: dummy cannot anchor; distant swings do no zone-sweep work |
 | Combat browser suite | PASS: seven checks using real mouse/keyboard input |
 | Ordinary production smoke | PASS: nape hit, blade cost, pause/reset, diagnostics absent and no console errors |
-| Earlier mechanics | PASS: seven dual-hook and seven boost browser checks |
+| Earlier mechanics | PASS: seven city, seven dual-hook and seven boost browser checks |
 
 The dummy is a human-scale practice prop, with a 1.2 x 2.2 x 0.8 m body proxy and a 0.64 x 0.6 x 0.24 m nape centred at (0, 1.55, 0.52). This deliberately makes front/rear contact accessible from the ground before the approximately 15 m enemy in Phase 9. Query zones are visible through the development-only Show combat zones toggle. Player/camera collision uses the solid body proxy, while the offset nape is a damage region.
 
-Evidence: tests/combat.test.ts; test-results/phase8-production-debug (results, ready/nape/proxy screenshots), phase8-production, phase8-dual-regression and phase8-boost-regression. Scripts use the local instrumented preview at port 4174 and ordinary preview at 4175.
+Evidence: tests/combat.test.ts; test-results/phase8-production-debug (results, ready/nape/proxy screenshots), phase8-production, phase8-dual-regression, phase8-boost-regression and phase8-city-regression. Scripts use the local instrumented preview at port 4174 and ordinary preview at 4175.
 
 ## Performance and visual review
 
@@ -50,3 +50,5 @@ No browser errors were reported. The existing Three.Clock deprecation and large 
 R14 and R17 were opened before implementation. The dummy uses an exposed rear patch and the blades follow a bounded dual-swing trajectory. The supplied cinematic ribbons, afterimages and detailed character art are not copied or used as collision. Ready, successful-hit and proxy screenshots were visually reviewed. The prop and blades are original code-generated geometry, with no external asset or texture dependency.
 
 Added DummyCombat.ts, CombatScene.tsx, combat.test.ts and Phase 8 browser/production scripts. Updated input, simulation, runtime/debug snapshots, scene, app entry/readout and project documentation. AI, player damage/invulnerability, moving target sweeps, target assistance and mission precedence remain in their later phases. No Phase 9 work was started.
+
+Final city regression: all seven checks passed, including ten reloads with stable resources. The same city scene measured 16.8 ms p95 at both desktop resolutions, with 50 draw calls and 13,432 triangles, matching the Phase 7 baseline within measurement variation. Report handoff completed 15 September 2026; the recorded implementation and browser runs above were performed on 12 September.

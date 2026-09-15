@@ -1,3 +1,5 @@
+import { TargetMarker } from './TargetMarker';
+import { GiantScene } from './GiantScene';
 import { CombatScene } from './CombatScene';
 import { combatFixtures } from '../game/DummyCombat';
 import { CityScene } from './CityScene';
@@ -43,7 +45,7 @@ function Coordinator({ generation }: { generation: number }) {
     const start = performance.now();
     if (runtime.simulation) {
       camera.getWorldDirection(forward.current);
-      Object.assign(runtime.simulation.aimOrigin, camera.position); Object.assign(runtime.simulation.aimDirection, forward.current);
+      Object.assign(runtime.simulation.aimOrigin, camera.position); Object.assign(runtime.simulation.aimDirection,{x:-Math.sin(runtime.input.yaw)*Math.cos(runtime.input.pitch),y:-Math.sin(runtime.input.pitch),z:-Math.cos(runtime.input.yaw)*Math.cos(runtime.input.pitch)});
       if (runtime.phase !== 'PLAYING') runtime.simulation.hook.aim(runtime.simulation, camera.position, forward.current);
     }
     runtime.advance(delta);
@@ -60,9 +62,10 @@ function Coordinator({ generation }: { generation: number }) {
       if (left.current) left.current.rotation.x = stride;
       if (right.current) right.current.rotation.x = -stride;
       const root={x:player.current.position.x,y:player.current.position.y+0.9,z:player.current.position.z};
+      const framed=sim.assist.framing(runtime.input.yaw,runtime.input.pitch,root,delta);
       follow.current.update(root,sim.velocity,runtime.input.yaw,runtime.input.pitch,delta,runtime.generation*100000+sim.recoveries+runtime.cameraRevision*100000000,runtime.cameraSettings,(origin,offset)=>sim.cameraDistance(origin,offset));
       const rig=follow.current;
-      camera.position.set(rig.position.x,rig.position.y,rig.position.z);camera.up.set(0,1,0);camera.lookAt(camera.position.x-Math.sin(runtime.input.yaw)*Math.cos(runtime.input.pitch),camera.position.y-Math.sin(runtime.input.pitch),camera.position.z-Math.cos(runtime.input.yaw)*Math.cos(runtime.input.pitch));
+      camera.position.set(rig.position.x,rig.position.y,rig.position.z);camera.up.set(0,1,0);camera.lookAt(camera.position.x-Math.sin(framed.yaw)*Math.cos(framed.pitch),camera.position.y-Math.sin(framed.pitch),camera.position.z-Math.cos(framed.yaw)*Math.cos(framed.pitch));
       if(camera instanceof PerspectiveCamera && camera.fov!==rig.fov){camera.fov=rig.fov;camera.updateProjectionMatrix();}
       player.current.visible=!rig.fadePlayer;
       runtime.cameraMetrics={fov:rig.fov,boom:rig.boom,queries:rig.queries,faded:rig.fadePlayer};
@@ -83,8 +86,8 @@ function Coordinator({ generation }: { generation: number }) {
         <Box p={[0, -0.26, 0]} s={[0.21, 0.5, 0.23]} color="#d8d4bd" />
         <Box p={[0, -0.65, 0.04]} s={[0.23, 0.34, 0.32]} color="#3e352d" />
       </group>
-      <Box p={[side * 0.14, 1.25, -0.153]} s={[0.06, 0.44, 0.025]} color="#443a30" /><Box p={[side * 0.36, runtime.level==='combat'?1.4:1.18, 0]} s={[0.17, 0.48, 0.2]} color="#855438" />
-      <Box p={[side * 0.36, runtime.level==='combat'?1.25:0.9, 0]} s={[0.15, 0.13, 0.17]} color="#c79571" />
+      <Box p={[side * 0.14, 1.25, -0.153]} s={[0.06, 0.44, 0.025]} color="#443a30" /><Box p={[side * 0.36, (runtime.level==='combat'||(runtime.level==='encounter'||runtime.level==='mission'))?1.4:1.18, 0]} s={[0.17, 0.48, 0.2]} color="#855438" />
+      <Box p={[side * 0.36, (runtime.level==='combat'||(runtime.level==='encounter'||runtime.level==='mission'))?1.25:0.9, 0]} s={[0.15, 0.13, 0.17]} color="#c79571" />
       <group name={'Socket_Launcher_' + (side < 0 ? 'L' : 'R')} position={[side * 0.3, 0.95, 0]} />
       <group name={'Socket_Blade_' + (side < 0 ? 'L' : 'R')} position={[side * 0.36, 0.9, 0.1]} />
       <group name={'Socket_Exhaust_' + (side < 0 ? 'L' : 'R')} position={[side * 0.25, 0.95, -0.2]} />
@@ -94,10 +97,10 @@ function Coordinator({ generation }: { generation: number }) {
 }
 export default function FoundationScene({ generation }: { generation: number }) {
   return <Canvas camera={{ position: [0, 3, 8], fov: 60, near: 0.05, far: 350 }} dpr={[1, 1.5]} gl={{ antialias: true }}>
-    <color attach="background" args={['#c9d0cd']} /><fog attach="fog" args={['#c9d0cd', runtime.level==='city'?70:25, runtime.level==='city'?220:65]} />
+    <color attach="background" args={['#c9d0cd']} /><fog attach="fog" args={['#c9d0cd', (runtime.level==='city'||(runtime.level==='encounter'||runtime.level==='mission'))?70:25, (runtime.level==='city'||(runtime.level==='encounter'||runtime.level==='mission'))?220:65]} />
     <hemisphereLight args={['#fff2d9', '#686653', 2.1]} /><directionalLight position={[-5, 10, 6]} intensity={2.4} />
-    {runtime.level==='city' ? <CityScene/> : (runtime.level==='combat'?combatFixtures:fixtures).map(f => <mesh key={f.name} position={[...f.p]} rotation={[f.angle, 0, 0]}><boxGeometry args={[...f.s]} /><meshStandardMaterial color={f.name.includes('ramp') ? '#ac7051' : '#b3ad98'} roughness={1} /></mesh>)}
+    {(runtime.level==='city'||(runtime.level==='encounter'||runtime.level==='mission')) ? <CityScene/> : (runtime.level==='combat'?combatFixtures:fixtures).map(f => <mesh key={f.name} position={[...f.p]} rotation={[f.angle, 0, 0]}><boxGeometry args={[...f.s]} /><meshStandardMaterial color={f.name.includes('ramp') ? '#ac7051' : '#b3ad98'} roughness={1} /></mesh>)}
     <mesh rotation={[-Math.PI/2,0,0]} position={[0,0.012,6]}><ringGeometry args={[1.25,1.5,32]}/><meshBasicMaterial color="#4b996c"/></mesh><Box p={[0,0.03,6]} s={[1.4,0.025,0.2]} color="#e2eee2"/><Box p={[0,0.03,6]} s={[0.2,0.025,1.4]} color="#e2eee2"/>{runtime.level==='training' && <gridHelper args={[40, 40, '#676f65', '#979b8b']} position={[0, 0.006, 0]} />}
-    <Coordinator generation={generation} />{runtime.level==='combat'&&<CombatScene/>}<GrappleCable /><GrappleCable side="right" /><BoostVapor />
+    <Coordinator generation={generation} />{runtime.level==='combat'&&<CombatScene/>}{(runtime.level==='encounter'||runtime.level==='mission')&&<GiantScene/>}{runtime.level==='mission'&&<TargetMarker/>}<GrappleCable /><GrappleCable side="right" /><BoostVapor />
   </Canvas>;
 }

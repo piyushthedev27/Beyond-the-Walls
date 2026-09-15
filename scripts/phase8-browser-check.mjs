@@ -1,7 +1,7 @@
 import {chromium} from '@playwright/test';import assert from 'node:assert/strict';import fs from 'node:fs/promises';
-const out='test-results/phase8-production-debug';await fs.mkdir(out,{recursive:true});
+const out=process.env.TEST_OUTPUT||'test-results/phase8-production-debug';await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,executablePath:process.env.BROWSER_EXECUTABLE}),page=await browser.newPage({viewport:{width:1280,height:720}});
-const checks=[],errors=[],warnings=[],performanceRuns=[];page.setDefaultTimeout(8000);page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());if(m.type()==='warning')warnings.push(m.text());});
+const checks=[],errors=[],warnings=[],performanceRuns=[];page.setDefaultTimeout(8000);page.setDefaultNavigationTimeout(30000);page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());if(m.type()==='warning')warnings.push(m.text());});
 const snap=()=>page.evaluate(()=>window.__foundation.snapshot());
 const phase=p=>page.waitForFunction(p=>document.querySelector('[data-testid=phase]')?.textContent===p,p);
 async function check(name,body){try{await body();checks.push({name,pass:true});}catch(e){checks.push({name,pass:false,error:String(e)});}}
@@ -19,5 +19,5 @@ try{
   for(const [width,height] of [[1280,720],[1920,1080]]){await page.setViewportSize({width,height});await start();await page.keyboard.down('w');await page.waitForTimeout(200);await page.keyboard.up('w');await page.waitForTimeout(2000);await page.evaluate(()=>window.__foundation.resetSamples());for(let i=0;i<5;i++)await slash();const s=await snap();performanceRuns.push(s);assert(s.p95<=20,JSON.stringify({width,p95:s.p95}));assert(s.calls<150);assert.equal(s.player.recoveries,0);await page.keyboard.press('p');await phase('PAUSED');await page.getByRole('button',{name:'Reset',exact:true}).click();await phase('READY');}
  });
  await check('no browser errors',async()=>assert.deepEqual(errors,[]));
-}finally{await fs.writeFile(out+'/results.json',JSON.stringify({browser:await browser.version(),checks,errors,warnings,performanceRuns,metrics:await snap()},null,2));console.log(JSON.stringify({checks,errors},null,2));await browser.close();}if(checks.some(c=>!c.pass))process.exitCode=1;
+}finally{await fs.writeFile(out+'/results.json',JSON.stringify({browser:await browser.version(),checks,errors,warnings,performanceRuns,metrics:await snap().catch(()=>null)},null,2));console.log(JSON.stringify({checks,errors},null,2));await browser.close();}if(checks.some(c=>!c.pass))process.exitCode=1;
 

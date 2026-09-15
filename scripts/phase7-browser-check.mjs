@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 const out=process.env.TEST_OUTPUT||'test-results/phase7-production-debug';await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,executablePath:process.env.BROWSER_EXECUTABLE});
-const page=await browser.newPage({viewport:{width:1280,height:720}});page.setDefaultTimeout(10000);
+const page=await browser.newPage({viewport:{width:1280,height:720}});page.setDefaultTimeout(10000);page.setDefaultNavigationTimeout(30000);
 const errors=[],warnings=[],checks=[],performanceRuns=[],resources=[];
 page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());if(m.type()==='warning')warnings.push(m.text());});
 const snap=()=>page.evaluate(()=>window.__foundation.snapshot());

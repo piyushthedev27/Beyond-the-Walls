@@ -1,3 +1,5 @@
+import { MissionHud } from './MissionHud';
+import { loadBest,saveBest } from '../game/Mission';
 import { cityLocation, type LevelId } from '../game/CityLayout';
 import { CameraControls } from './CameraControls';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
@@ -30,7 +32,7 @@ export function App() {
     const unbind = bindFoundationInput(window, runtime);
     const detach = attachDiagnostics();
     const timer = window.setInterval(() => {
-      if(combatStatus.current){const c=runtime.simulation?.combat;combatStatus.current.value=c?`BLADES ${c.durability} / 100 · DUMMY ${c.health.toFixed(0)} / 100 · ${c.state} · ${c.feedback}`:'';}
+      if(combatStatus.current){const c=runtime.simulation?.combat;combatStatus.current.value=c?`BLADES ${c.durability} / 100 · ${runtime.level==='encounter'?'GIANT':'DUMMY'} ${c.health.toFixed(0)} / 100 · ${c.state} · ${c.feedback}${runtime.level==='encounter'?' · HEALTH '+runtime.simulation!.playerHealth+' · '+runtime.simulation!.giant.state+(runtime.simulation!.giant.state==='ATTACKING'?(runtime.simulation!.giant.age<36?' — DODGE!':runtime.simulation!.giant.age<48?' — STRIKE':' — RECOVERING'):''):''}`:'';}
       if(routeStatus.current){const route=runtime.simulation?.route;routeStatus.current.value=runtime.level==='city'&&runtime.simulation ? cityLocation(runtime.simulation.position) : route ? (route.complete?'':String(Math.min(8,route.stage+1))+'/8 · ')+route.instruction : '';}
       if (gasStatus.current) { const sim=runtime.simulation; gasStatus.current.value=sim ? 'GAS '+sim.gas.amount.toFixed(1)+' / 100'+(sim.refilling?' · REFILLING':sim.boosting?' · BOOST':sim.gas.amount<=0?' · EMPTY':'') : ''; }
       if (hookStatus.current) { const hook = runtime.simulation?.hook; hookStatus.current.value = hook ? 'L: ' + (hook.reason || hook.state) + (hook.attached ? ' · ' + hook.length.toFixed(1) + ' m' : '') + ' | R: ' + (runtime.simulation!.hookRight.reason || runtime.simulation!.hookRight.state) + (runtime.simulation!.hookRight.attached ? ' · ' + runtime.simulation!.hookRight.length.toFixed(1) + ' m' : '') : ''; }
@@ -46,6 +48,8 @@ export function App() {
     return () => { animation.revert(); };
   }, [phase]);
 
+  const [best,setBest]=useState<number|null>(()=>{try{return loadBest(localStorage);}catch{return null;}});
+  useEffect(()=>{if(phase==='MISSION_COMPLETE'&&runtime.mission.result){try{setBest(saveBest(localStorage,runtime.mission.result));}catch{/* Optional storage. */}}},[phase]);
   const [lockError, setLockError] = useState('');
   async function start() {
     const canvas = document.querySelector('canvas');
@@ -68,19 +72,25 @@ export function App() {
     setScene({ Component: createScene(), generation });
   }
 
-  const showingScene = scene && ['LOADING', 'READY', 'PLAYING', 'PAUSED'].includes(phase);
+  const showingScene = scene && ['LOADING', 'READY', 'PLAYING', 'PAUSED','COUNTDOWN','MISSION_COMPLETE','GAME_OVER'].includes(phase);
   const titles = {
+    COUNTDOWN:'Prepare to deploy.',
+    MISSION_COMPLETE:'Mission complete.',
+    GAME_OVER:'Mission failed.',
     MENU: 'Find your anchor.',
     LOADING: 'Preparing the scene.',
-    READY: runtime.level==='combat'?'Blade practice ready.':runtime.level==='city' ? 'The city is open.' : 'Training ground ready.',
+    READY: runtime.level==='mission'?'Your mission awaits.':runtime.level==='encounter'?'The plaza awaits.':runtime.level==='combat'?'Blade practice ready.':runtime.level==='city' ? 'The city is open.' : 'Training ground ready.',
     PLAYING: 'On the ground.',
     PAUSED: 'Take a moment.',
     ERROR: 'Unable to enter.',
   };
   const descriptions = {
+    COUNTDOWN:'Three seconds to prepare. Follow the blue street north to the plaza.',
+    MISSION_COMPLETE:'The giant is defeated and you reached the north gate.',
+    GAME_OVER:runtime.mission.result?.reason??'Retry to deploy again.',
     MENU: 'Explore a fortified city through market roofs, bridges and watchtowers. Three routes lead north to the plaza; every street returns south to supply.',
     LOADING: 'Initializing the renderer and test scene.',
-    READY: runtime.level==='combat' ? 'Walk close to the wooden dummy. Left click starts one slash; approach the red nape patch from behind. Body hits cannot finish it. The green pad restores blades and gas after two seconds standing still. Reset restores the dummy.' : (runtime.level==='city' ? 'Follow a colored street north to the plaza. Green supply pad is ahead at the entrance. ' : '') + 'Aim at a wall or overhead beam. Q toggles the left hook; E toggles the right. X releases both. R reels both; R+A or R+D selects one. Space jumps; release and press again in air to boost. Shift brakes. Stand still on the green pad to refill.',
+    READY: runtime.level==='mission' ? 'Follow the blue street to the plaza. Right click locks a visible giant. Use Q/E on buildings and R to reel; reach its rear and left-click the nape. After defeating it, reach the north gate. Space jumps; release and press again to boost.' : runtime.level==='encounter' ? 'One giant patrols the plaza. Dodge its amber windup and red sweeping hand. Hook static overhead beams with Q/E, reel with R, and slash the red nape from behind with left click. Body hits cannot finish it. Supply restores blades and gas, but not health.' : runtime.level==='combat' ? 'Walk close to the wooden dummy. Left click starts one slash; approach the red nape patch from behind. Body hits cannot finish it. The green pad restores blades and gas after two seconds standing still. Reset restores the dummy.' : (runtime.level==='city' ? 'Follow a colored street north to the plaza. Green supply pad is ahead at the entrance. ' : '') + 'Aim at a wall or overhead beam. Q toggles the left hook; E toggles the right. X releases both. R reels both; R+A or R+D selects one. Space jumps; release and press again in air to boost. Shift brakes. Stand still on the green pad to refill.',
     PLAYING: 'WASD · MOUSE · SPACE TO JUMP · SHIFT TO BRAKE',
     PAUSED: 'Simulation time is frozen. Resume when you are ready.',
     ERROR: error,
@@ -96,15 +106,15 @@ export function App() {
       <a href="#main-panel" className="wordmark" aria-label="AOT Lowpoly foundation">
         <span className="mark" aria-hidden="true">⌁</span> AOT <span>LOWPOLY</span>
       </a>
-      <span className="edition">DEVELOPMENT BUILD <b>08</b></span>
+      <span className="edition">DEVELOPMENT BUILD <b>10</b></span>
     </header>
     <section className="main-panel" id="main-panel" ref={panel} aria-labelledby="title">
-      <p className="eyebrow"><span /> PHASE 08 / BLADE PRACTICE</p>
+      <p className="eyebrow"><span /> PHASE 10 / THE NORTH GATE</p>
       <h1 id="title">{titles[phase]}</h1>
       <p className="description" role={phase === 'ERROR' ? 'alert' : undefined}>{descriptions[phase]}</p>
       <p role="status">{lockError}</p><div className="actions">
-        {phase === 'MENU' && <button onClick={()=>load('combat')}>Practice combat <span aria-hidden="true">↗</span></button>}{phase === 'MENU' && <button onClick={()=>load('city')}>Enter city <span aria-hidden="true">↗</span></button>}{phase === 'MENU' && <button ref={action} onClick={()=>load('training')}>Enter test scene <span aria-hidden="true">↗</span></button>}
-        {phase === 'LOADING' && <p role="status">Loading…</p>}
+        {phase === 'MENU' && <button onClick={()=>load('mission')}>Play mission <span aria-hidden="true">↗</span></button>}{phase === 'MENU' && <button onClick={()=>load('encounter')}>Enter encounter <span aria-hidden="true">↗</span></button>}{phase === 'MENU' && <button onClick={()=>load('combat')}>Practice combat <span aria-hidden="true">↗</span></button>}{phase === 'MENU' && <button onClick={()=>load('city')}>Enter city <span aria-hidden="true">↗</span></button>}{phase === 'MENU' && <button ref={action} onClick={()=>load('training')}>Enter test scene <span aria-hidden="true">↗</span></button>}
+        {phase === 'MISSION_COMPLETE' && <button ref={action} onClick={()=>load('mission')}>Replay</button>}{phase === 'GAME_OVER' && <button ref={action} onClick={()=>load('mission')}>Retry</button>}{phase === 'COUNTDOWN' && <button onClick={()=>runtime.pause()}>Pause</button>}{phase === 'LOADING' && <p role="status">Loading…</p>}
         {phase === 'READY' && <button ref={action} onClick={() => void start()}>Start <span aria-hidden="true">▷</span></button>}
         {phase === 'PLAYING' && <button ref={action} onClick={() => runtime.pause()}>Pause <span aria-hidden="true">Ⅱ</span></button>}
         {phase === 'PAUSED' && <button ref={action} onClick={() => void start()}>Resume <span aria-hidden="true">▷</span></button>}
@@ -112,19 +122,20 @@ export function App() {
           if (error === SCENE_LOAD_ERROR) window.location.reload();
           else load();
         }}>Retry <span aria-hidden="true">↻</span></button>}
-        {['READY', 'PLAYING', 'PAUSED'].includes(phase) &&
+        {['READY', 'PLAYING', 'PAUSED','COUNTDOWN'].includes(phase) &&
           <button className="secondary" onClick={() => runtime.reset()}>Reset</button>}
         {phase !== 'MENU' &&
           <button className="text-button" onClick={() => { runtime.menu(); setScene(null); }}>Main menu</button>}
       </div>
+      {runtime.mission.result&&runtime.level==='mission'&&<dl className="mission-results" data-testid="mission-results"><dt>Active time</dt><dd>{runtime.mission.result.seconds.toFixed(1)} s</dd><dt>Distance travelled</dt><dd>{runtime.mission.result.distance.toFixed(1)} m</dd><dt>Top speed</dt><dd>{runtime.mission.result.topSpeed.toFixed(1)} m/s</dd><dt>Successful attacks</dt><dd>{runtime.mission.result.successfulAttacks}</dd><dt>Damage received</dt><dd>{runtime.mission.result.damageReceived}</dd>{best!==null&&<><dt>Best extraction</dt><dd>{best.toFixed(1)} s</dd></>}</dl>}
       <CameraControls/><p className="scope-note">Space: jump, then release/repress to boost · Green pad: refill</p>
     </section>
-    {showingScene && <div className="scene-caption" aria-hidden="true"><span /> {runtime.level==='combat'?'COMBAT PRACTICE / STATIONARY DUMMY':runtime.level==='city'?'FORTIFIED DISTRICT / 160 × 160 M':'TRAINING COURTYARD / 1 M GRID'}</div>}
-    {phase === "PLAYING" && <span className="aim-reticle" aria-hidden="true">+</span>}{showingScene && <div className="grapple-readout">{runtime.level==='combat'?<output ref={combatStatus} data-testid="combat-status"/>:<output ref={routeStatus} data-testid="route-status"/>}<br/><output ref={gasStatus} data-testid="gas-status"/><br/><output ref={hookStatus} data-testid="hook-status" /><p>Q/E HOOKS · R REEL · SPACE BOOST · SHIFT BRAKE</p></div>}<footer>
+    {showingScene && <div className="scene-caption" aria-hidden="true"><span /> {runtime.level==='encounter'?'PLAZA / ONE GIANT':runtime.level==='combat'?'COMBAT PRACTICE / STATIONARY DUMMY':runtime.level==='city'?'FORTIFIED DISTRICT / 160 × 160 M':'TRAINING COURTYARD / 1 M GRID'}</div>}
+    {phase === "PLAYING" && <span className="aim-reticle" aria-hidden="true">+</span>}{showingScene && runtime.level!=='mission' && <div className="grapple-readout">{(runtime.level==='combat'||runtime.level==='encounter')?<output ref={combatStatus} data-testid="combat-status"/>:<output ref={routeStatus} data-testid="route-status"/>}<br/><output ref={gasStatus} data-testid="gas-status"/><br/><output ref={hookStatus} data-testid="hook-status" /><p>Q/E HOOKS · R REEL · SPACE BOOST · SHIFT BRAKE</p></div>}<footer>
       <div><span className="status-dot" /> <span data-testid="phase">{phase}</span></div>
       <div className="clock-readout"><span>SIMULATION</span><output ref={time}>0.0 s</output></div>
       <p>{showingScene ? 'WASD MOVE · SPACE JUMP · SHIFT BRAKE · P / ESC PAUSE' : 'DESKTOP BROWSER · KEYBOARD + MOUSE'}</p>
     </footer>
-    {DEBUG && <DebugPanel />}
+    {showingScene&&runtime.level==='mission'&&<MissionHud/>}{DEBUG && <DebugPanel />}
   </main>;
 }

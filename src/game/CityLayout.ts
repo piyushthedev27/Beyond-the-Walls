@@ -1,5 +1,5 @@
 /** Original procedural kit, metres, +Y up. One layout owns visuals and collision. */
-export type LevelId = 'training' | 'city' | 'combat';
+export type LevelId = 'training' | 'city' | 'combat' | 'encounter' | 'mission';
 export type CityPart = { name:string; p:[number,number,number]; s:[number,number,number]; angle:number; color:string; solid:boolean; grapple:boolean };
 export const cityParts: CityPart[]=[];
 function part(name:string,p:CityPart['p'],s:CityPart['s'],color:string,solid=true,grapple=true,angle=0){cityParts.push({name,p,s,color,solid,grapple,angle});}

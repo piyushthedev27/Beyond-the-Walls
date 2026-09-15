@@ -53,3 +53,7 @@ Test front/body vs rear/nape, behind-wall rejection, high-speed crossing, both b
 ## Phase 8 implementation — 12 September 2026
 
 Practice combat now provides the stationary dummy acceptance gate: 9/8/18-tick attack windows, sampled moving blade segments, body/nape ordering and occlusion, rear-only 40–60 nape damage, 5 body damage with a 1-health floor, per-attack dedupe, shared durability, supply restoration and lifecycle cancellation. See PHASE_8_REPORT.md for 114-test evidence, browser results, exact dimensions and limits. Enemy AI, player strike damage, target assist and mission ordering are still deferred.
+
+## Phase 9 implementation — 15 September 2026
+
+Enter encounter now supplies one original moving plaza giant, 10 Hz visibility sensing, per-tick proxy/attack motion, a 36/12/48-tick strike, 35 player damage with 60-tick invulnerability, 30-tick nape stagger with 60-tick immunity, and unique terminal defeat. Moving target-space blade contacts preserve the Phase 8 body/nape and durability rules. Player failure offers Retry. See PHASE_9_REPORT.md for exact proxy dimensions, 127-test and browser evidence, performance and limitations. Target assistance and mission/gate progression remain deferred to Phase 10; moving enemy hook anchors remain disabled.
