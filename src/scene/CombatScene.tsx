@@ -1,4 +1,5 @@
-import { useRef } from 'react';
+import {ModelBuilder} from './ModelGeometry';
+import { useRef, useMemo, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Group, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import { bladePose, dummyZones } from '../game/DummyCombat';
@@ -6,6 +7,7 @@ import { runtime } from '../game/runtime';
 import { DEBUG } from '../debug/metrics';
 
 export function Blade({side}:{side:number}){
+ const geometry=useMemo(()=>{const b=new ModelBuilder();b.profile([[-.5,.035,.014],[.39,.035,.014],[.5,.001,.001]],'#c3ced0',4);const g=b.finish();g.rotateX(Math.PI/2);const blade=new ModelBuilder().add(g,[0,0,0],[1,1,1],'#c3ced0');blade.box([0,0,-.51],[.13,.045,.025],'#586361');blade.box([0,0,-.57],[.045,.045,.12],'#373d38');for(let i=0;i<7;i++)blade.box([0,.013,-.4+i*.11],[.06,.002,.006],'#7a8788');return blade.finish();},[]);useEffect(()=>()=>geometry.dispose(),[geometry]);
  const ref=useRef<Mesh>(null),direction=useRef(new Vector3()),axis=useRef(new Vector3(0,0,1));
  useFrame(()=>{
   const s=runtime.simulation,m=ref.current;if(!s||!m)return;
@@ -16,10 +18,10 @@ export function Blade({side}:{side:number}){
   if(c.state==='READY')pose.tip={x:pose.base.x,y:pose.base.y-1.1,z:pose.base.z+0.2};
   direction.current.set(pose.tip.x-pose.base.x,pose.tip.y-pose.base.y,pose.tip.z-pose.base.z);
   m.position.set((pose.base.x+pose.tip.x)/2,(pose.base.y+pose.tip.y)/2,(pose.base.z+pose.tip.z)/2);
-  m.scale.set(0.07,0.035,direction.current.length());m.quaternion.setFromUnitVectors(axis.current,direction.current.normalize());
+  m.scale.set(1,1,direction.current.length());m.quaternion.setFromUnitVectors(axis.current,direction.current.normalize());
   (m.material as MeshStandardMaterial).color.set(c.state==='ACTIVE'?'#fff7d8':'#a9b6b7');
  });
- return <mesh ref={ref}><boxGeometry/><meshStandardMaterial metalness={0.45} roughness={0.4}/></mesh>;
+ return <mesh ref={ref} geometry={geometry}><meshStandardMaterial vertexColors metalness={0.45} roughness={0.4}/></mesh>;
 }
 export function CombatScene(){
  const zones=useRef<Group>(null),patch=useRef<Mesh>(null);

@@ -1,6 +1,6 @@
-# AOT-Lowpoly — Phase 13 performance qualification
+# Northgate — Phase 14 release candidate
 
-Local React / TypeScript / Three.js training scene with an original block-built scout, camera-relative ground movement, jumping, mouse look and swept capsule collision. Two independent grapples support aim, flight, attachment, passive tension, release and shared-budget reeling. Boost and both reels share a finite gas tank. A bounded fortified city now adds three vertical routes, a plaza, supply and an inactive gate. Stationary dummy combat is available through Practice combat. Enter encounter adds one moving giant with telegraphed strikes, player health, nape stagger and defeat. Play mission adds countdown, visible target lock, defeat-to-extraction objectives, frozen results and replay.
+Local React / TypeScript / Three.js training scene with an original faceted scout, camera-relative ground movement, jumping, mouse look and swept capsule collision. Two independent grapples support aim, flight, attachment, passive tension, release and shared-budget reeling. Boost and both reels share a finite gas tank. A bounded fortified city now adds three vertical routes, a plaza, supply and an inactive gate. Stationary dummy combat is available through Practice combat. Enter encounter adds one moving giant with telegraphed strikes, player health, nape stagger and defeat. Play mission adds countdown, visible target lock, defeat-to-extraction objectives, frozen results and replay.
 
 ## Run
 
@@ -39,10 +39,10 @@ Run `npm run test:browser` against instrumented production at http://127.0.0.1:4
 - One R3F frame callback advances a 60 Hz simulation clock, capped at five steps per rendered frame.
 - PlayerSimulation owns velocity, gravity and translation. Rapier 0.20.0 supplies static capsule sweep/slide and camera sphere queries; no dynamic player rigid body or second simulation clock.
 - The 1.8 m capsule uses a 0.35 m radius and 0.01 m collision offset. Ground speed is 7 m/s, brake speed 2 m/s, gravity 22 m/s² and safety cap 60 m/s. Slopes above 45 degrees cannot be climbed.
-- Named launcher, blade, exhaust and camera sockets prepare the placeholder for later phases. Grapple lifecycles now drive two cables; blades use sampled contact against body and nape zones.
+- Named launcher, blade, exhaust and camera sockets belong to the character root; shaped jacket, harness, gear and boots replace the old block placeholder. Grapple lifecycles now drive two cables; blades use sampled contact against body and nape zones.
 - Diagnostics include grounded state, contacts, recovery count, renderer metrics and a capsule overlay. Tick state stays outside React/Zustand.
 
-See ODM_Actions_Game_Documentation/PHASE_13_REPORT.md for acceptance results, measurements, design decisions and limitations. Human comfort acceptance remains open. Phase 13 is qualified on the recorded desktop; Phase 14 has not started.
+See ODM_Actions_Game_Documentation/PHASE_14_REPORT.md for the model revision and release checks. Phase 13 records the longer desktop benchmark. Human novice/comfort playtesting, final visual acceptance and public-host verification remain open. This is a local release candidate, not a deployed public release.
 
 
 Phase 4 reeling shares a total 12 m/s shortening budget across requested sides. Each motor ramps rather than starting at full rate. Opposing/incompatible shortening stalls before length commit; collision wins over rope length. Four alternating projection passes bound work to at most eight capsule corrections per tick. Gold is left cable, cyan is right. `npm run test:browser:single` retains the Phase 3 browser regression.
@@ -66,3 +66,5 @@ Phase 11: open Sound and effects while ready or paused to mute, adjust volume or
 Phase 12: open Settings from the menu or while paused. Choose light/dark UI, render resolution quality, sound/volume/effects, camera comfort, sensitivity, invert Y and remapped controls. Duplicate bindings swap actions; Escape always pauses. Hints follow the current bindings. Settings use a validated versioned local record; denied/corrupt storage permits play, and Reset settings preserves unrelated data and best times. Music preference is saved, but this build includes no music track. Menus work at 360 px; gameplay requires desktop keyboard/mouse. The HUD is checked at desktop sizes and a compact viewport equivalent to 200% zoom.
 
 Phase 13: npm run test:benchmark runs the six long instrumented-production stress tests (30-second warm-up plus 120-second sample each). Use test:benchmark:pilot first to check load coverage; test:benchmark:restarts checks ten reset cycles. All six recorded runs passed at 720p/1080p with 16.8–16.9 ms p95 and simulation p95 <=0.5 ms. This qualifies the recorded Chromium/Quadro P4000 desktop only; other browsers/devices and human release acceptance remain open. The stress fixture uses documented periodic placement/resource resets and is not an unaided playthrough.
+
+Phase 14 model review: start the development server on port 4176, then open /model-review.html. Switch between scout/giant and front/side/rear, or drag to orbit. This inspection entry and the Reference directory are excluded from the production build. The models are original procedural interpretations; facial sculpt detail and full skeletal animation remain simpler than the supplied sheets. Run node scripts/phase14-model-review.mjs to capture review views and node scripts/phase14-release-check.mjs to test the production build at root/subdirectory paths and failure recovery.

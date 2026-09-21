@@ -87,3 +87,7 @@ For the planned static single-player app, no server, credentials or external dat
 Before release: clean install/typecheck/tests/build; preview under production base path; refresh root and any implemented routes; verify GLB/texture/audio MIME types and network errors; capability/context-loss handling; keyboard/pointer-lock flow; settings storage failure; and recorded hardware/browser benchmarks. Host/CSP/cache configuration is chosen during implementation and tested with actual asset/worker/decoder use. Do not claim preview is deployment.
 
 Gate status: no application, build, production assets or runtime tests exist yet. Documentation review cannot check those release boxes.
+
+## Phase 14 implementation status — 21 September 2026
+
+A local Northgate release candidate now exists. Clean dependency install, lint, 159 tests, builds, production asset/base-path checks and graphics/network failure recovery pass. ASSET_LICENSES.md records original procedural models and audio; references are excluded from dist. See PHASE_14_REPORT.md for exact evidence and limits. Historical documentation-audit status above is superseded by this implementation report. Human acceptance, public-host verification and distribution rights review are still open; the final release checklist is not fully signed off.

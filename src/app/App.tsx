@@ -113,8 +113,8 @@ export function App() {
       </SceneBoundary>}
     </div>
     <header className="masthead">
-      <a href="#main-panel" className="wordmark" aria-label="AOT Lowpoly foundation">
-        <span className="mark" aria-hidden="true">⌁</span> AOT <span>LOWPOLY</span>
+      <a href="#main-panel" className="wordmark" aria-label="Northgate home">
+        <span className="mark" aria-hidden="true">⌁</span> NORTHGATE <span>LOWPOLY</span>
       </a>
       <span className="edition">DEVELOPMENT BUILD <b>13</b></span>
     </header>
