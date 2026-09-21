@@ -162,3 +162,9 @@ R12 has redundant blade/gear displays. First HUD shows health/gas/shared blade m
 Audio initializes on Start gesture, catches playback failures and permits silent play. Limit simultaneous voices (starting 16), pool short effects, update spatial sounds from simulation positions, stop loops on pause/death/unmount and resume only eligible loops. Reduced effects removes smoke/streaks, never reticle, telegraph or hit confirmation.
 
 Acceptance: verify meter changes at 10 Hz plus immediate empty/death events; zero-effects run retains all gameplay cues; no particle/audio accumulation after ten restarts; HUD readable at 1280x720. References R12/R13/R14/R17.
+
+## Phase 11 implementation — 16 September 2026
+
+Feedback observes the fixed-step simulation with 96 reusable particles, 32 blade-trail segments and a 32-event bounded queue. Audio uses a lazy Web Audio service with 16 voice slots and original synthesized cue profiles. Voice slots are reused; oscillator nodes are created per cue and disconnected when finished (Web Audio oscillators cannot restart). Gas, reel and airborne gear loops are deduplicated. Start unlocks audio; failures permit silent play. Pause, death, reset and menu stop loops; unmount disposes the service.
+
+Sound and effects controls offer mute, volume and reduced effects while ready/paused. Reduced motion also suppresses cosmetic feedback. Hit text, aim markers and giant telegraphs remain independent. No new camera shake, motion blur or gameplay forces were added. See PHASE_11_REPORT.md for measured checks and remaining audio/visual review limits.

@@ -1,0 +1,14 @@
+import {runtime} from '../game/runtime';import {controls} from '../game/PlayerSimulation';import {benchmarkSamples} from './metrics';
+// Diagnostic production fixture. Uses real simulation steps with documented periodic placement/resource resets.
+export function installBenchmark(){const s=runtime.simulation;if(!s)throw Error('Load an encounter first');const original=s.step;let tick=0,segmentTicks=450;const coverage={dual:0,boost:0,attack:0,combined:0,giant:0,recoveries:0,resets:0};
+ const resetCoverage=()=>{for(const k of Object.keys(coverage) as (keyof typeof coverage)[])coverage[k]=0;};
+ s.step=function(dt,input){const phase=Math.floor(tick/segmentTicks)%4,local=tick%segmentTicks;
+ if(local%600===0){s.reset();const serial=runtime.feedback.serial;runtime.feedback.reset();runtime.feedback.serial=serial;runtime.cameraRevision++;coverage.resets++;const p=phase===0?{x:24,y:30,z:-36}:phase===1?{x:0,y:.92,z:12}:phase===2?{x:0,y:12,z:-18}:{x:10,y:13,z:-61};s.position={...p};s.previous={...p};s.velocity={x:0,y:0,z:0};s.collider.setTranslation(p);s.world.step();}
+ const c=controls();c.yaw=0;c.pitch=.2;
+ if(phase===0){c.yaw=Math.sin(local/180)*.7;c.pitch=.35;}
+ if(phase===1){c.z=local%600<300?1:-1;}
+ if(phase>=2){const side=s.hook.attached?1:-1;const target=phase===2?{x:side*2,y:17.7,z:-24}:{x:12+side,y:15.6,z:-54};const d={x:target.x-s.position.x,y:target.y-s.position.y,z:target.z-s.position.z};const length=Math.hypot(d.x,d.y,d.z);s.aimOrigin={...s.position};s.aimDirection={x:d.x/length,y:d.y/length,z:d.z/length};c.yaw=Math.atan2(-d.x,-d.z);c.pitch=-Math.asin(d.y/length);c.hook=['IDLE','AIMING'].includes(s.hook.state);c.hookRight=s.hook.attached&&['IDLE','AIMING'].includes(s.hookRight.state);c.reel=local%600<150;c.boostHeld=local%600>=180&&local%600<300;c.attack=local%45===0;
+ if(phase===3&&local%45===12)runtime.feedback.cue('hit',s.position,runtime.fullEffects);}
+ Object.assign(input,c);const before=s.recoveries;const start=performance.now();original.call(s,dt,input);benchmarkSamples!.simulationFrame+=performance.now()-start;coverage.recoveries+=s.recoveries-before;if(s.hook.attached&&s.hookRight.attached)coverage.dual++;if(s.boosting)coverage.boost++;if(s.combat.state==='ACTIVE')coverage.attack++;if(s.hook.attached&&s.hookRight.attached&&s.boosting&&s.combat.state==='ACTIVE')coverage.combined++;if(s.giant.decisions>0)coverage.giant++;tick++;};
+ return {measure(){tick=0;segmentTicks=1800;resetCoverage();benchmarkSamples!.begin();},result(){return {...benchmarkSamples!.summary(),coverage:{...coverage},ticks:tick,droppedSeconds:runtime.clock.droppedSeconds,seed:'fixed-route-v1',gpuTiming:'Unavailable: no GPU timer instrumentation',fixture:'Periodic actor/resource resets, deterministic placement, real dual constraints/boost/attacks and one giant; cosmetic hit bursts injected in combat segment.'};},stop(){benchmarkSamples!.running=false;s.step=original;}};
+}

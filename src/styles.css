@@ -98,3 +98,34 @@ footer p { margin: 0; font-size: 8px; }
 .level-mission .debug-panel {top:auto;bottom:210px;}
 .phase-countdown .main-panel {display:none;}
 @media(max-width:760px){.mission-resources{width:130px;top:85px}.mission-objective{width:160px;top:85px}.mission-feedback{bottom:105px}.mission-results{font-size:11px}}
+
+/* Phase 12: readable, keyboard-operated menus and responsive HUD. */
+:root {--panel:#eee9dc;--ink:#24332c;--muted:#435448;--rule:#6d766b;--page:#c9d0cd; color:var(--ink);background:var(--page)}
+:root[data-theme="dark"] {--panel:#202c26;--ink:#f1eee2;--muted:#d1d8ca;--rule:#7e8f7e;--page:#17221d}
+.app .main-panel {color:var(--ink)}
+.app:not(.phase-playing) .main-panel {background:var(--panel);padding:24px;width:min(520px,90%);margin-top:24px;max-height:calc(100svh - 200px);overflow:auto;border-top:1px solid var(--rule)}
+.phase-menu .scene,.phase-error .scene {background:var(--page)}
+.description,.scope-note {color:var(--muted)}
+.actions .secondary,.actions .text-button {color:var(--ink);border-color:var(--rule)}
+.settings-panel,.how-to {font:14px/1.6 Arial,sans-serif;margin-top:18px;border-top:1px solid var(--rule);padding-top:12px}
+.settings-panel details {margin:16px 0}.settings-panel label {display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;flex-wrap:wrap}
+.settings-panel label:has(input[type=checkbox]) {justify-content:flex-start}
+.settings-panel select {max-width:100%;padding:8px;min-height:40px}.settings-panel input[type=range] {max-width:100%;width:160px}
+.settings-panel button {min-height:44px;padding:8px 14px}.settings-panel p,.how-to p,.desktop-note {font-size:13px;line-height:1.6}
+summary {cursor:pointer}input:focus-visible,select:focus-visible {outline:3px solid #c66a38;outline-offset:3px}
+.phase-playing .how-to,.phase-playing .desktop-note {display:none}
+.phase-playing .main-panel {margin:0;position:absolute;height:0}
+.phase-playing .masthead {padding:12px 0}.phase-playing .edition {display:none}
+.mission-resources,.mission-objective,.mission-feedback {background:var(--panel);color:var(--ink);border-color:var(--rule)}
+.mission-objective small {color:var(--muted)}.mission-resources label {font-size:14px}.mission-objective span {font-size:14px}.mission-feedback small {font-size:12px}
+.mission-resources {top:85px}.mission-objective {top:85px}
+@media(max-width:760px){.app:not(.phase-playing) .main-panel{margin:16px auto 125px;max-height:none}.masthead{gap:10px}.edition{display:none}.settings-panel select{width:100%}.settings-panel label{display:block}.settings-panel input[type=checkbox]{margin-right:8px}.mission-resources{left:3%;width:38%;padding:8px;top:70px}.mission-objective{right:3%;width:52%;padding:8px;top:70px}.mission-resources label{font-size:12px;margin-bottom:6px}.mission-objective span{font-size:12px}.mission-objective>*{margin-bottom:4px}.mission-feedback{bottom:60px;padding:6px;font-size:12px}.mission-feedback small{font-size:11px}.mission-cables{bottom:145px;font-size:11px}.phase-playing footer{padding:10px 0}.phase-playing footer p{display:none}.phase-playing .clock-readout{display:none}.debug-panel{display:none}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+
+.scene {isolation:isolate;z-index:0}
+.app:not(.phase-playing) .main-panel {z-index:4}
+.settings-panel select,.settings-panel button {background:var(--panel);color:var(--ink);border:1px solid var(--rule)}
+footer {color:var(--ink);background:var(--panel);padding-left:10px;padding-right:10px}
+
+@media(max-width:760px){.mission-resources{width:min(38%,180px)}.mission-objective{width:min(52%,220px)}}
+@media(max-height:450px){.phase-playing .masthead{padding:5px 0}.mission-resources,.mission-objective{top:52px}.mission-resources label{margin-bottom:4px}.mission-feedback{bottom:40px}.mission-feedback small{display:none}.mission-cables{bottom:82px}.phase-playing footer{padding:8px}}

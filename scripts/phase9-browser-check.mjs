@@ -1,5 +1,5 @@
 import {chromium} from '@playwright/test';import assert from 'node:assert/strict';import fs from 'node:fs/promises';
-const out='test-results/phase9-production-debug';await fs.mkdir(out,{recursive:true});
+const out=process.env.TEST_OUTPUT||'test-results/phase9-production-debug';await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true,executablePath:process.env.BROWSER_EXECUTABLE}),page=await browser.newPage({viewport:{width:1280,height:720}});
 const checks=[],errors=[],performanceRuns=[];page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
 const snap=()=>page.evaluate(()=>window.__foundation.snapshot());

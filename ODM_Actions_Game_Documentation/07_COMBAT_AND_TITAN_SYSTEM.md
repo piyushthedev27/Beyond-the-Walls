@@ -57,3 +57,7 @@ Practice combat now provides the stationary dummy acceptance gate: 9/8/18-tick a
 ## Phase 9 implementation — 15 September 2026
 
 Enter encounter now supplies one original moving plaza giant, 10 Hz visibility sensing, per-tick proxy/attack motion, a 36/12/48-tick strike, 35 player damage with 60-tick invulnerability, 30-tick nape stagger with 60-tick immunity, and unique terminal defeat. Moving target-space blade contacts preserve the Phase 8 body/nape and durability rules. Player failure offers Retry. See PHASE_9_REPORT.md for exact proxy dimensions, 127-test and browser evidence, performance and limitations. Target assistance and mission/gate progression remain deferred to Phase 10; moving enemy hook anchors remain disabled.
+
+## Phase 10 targeting — 15 September 2026
+
+Right click toggles the one visible target in the mission. Acquisition uses a 60 m range and view-cone filter; release uses 75 m, defeat, or more than 30 occluded ticks. The exposed nape marker additionally requires rear-side player position, environment clearance and no intervening body box. Camera framing offsets are bounded to 0.16 radians and smoothed independently of gameplay aim. Mission failure has priority over extraction in the same tick. Moving giant anchors remain disabled. See PHASE_10_REPORT.md.

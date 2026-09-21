@@ -1,3 +1,5 @@
+import {ScoutModel} from './CharacterModels';
+import { FeedbackScene } from './FeedbackScene';
 import { TargetMarker } from './TargetMarker';
 import { GiantScene } from './GiantScene';
 import { CombatScene } from './CombatScene';
@@ -11,14 +13,15 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Group, Mesh, Vector3, PerspectiveCamera } from 'three';
 import { runtime } from '../game/runtime';
 import { createPlayerSimulation, fixtures } from '../game/PlayerSimulation';
-import { DEBUG, recordFrame, recordRenderer, setGpu } from '../debug/metrics';
+import { DEBUG, recordFrame, recordRenderer, recordInventory, setGpu } from '../debug/metrics';
 
 function Box({ p, s, color }: { p: [number, number, number]; s: [number, number, number]; color: string }) {
   return <mesh position={p}><boxGeometry args={s} /><meshStandardMaterial color={color} roughness={0.9} /></mesh>;
 }
 function Coordinator({ generation }: { generation: number }) {
   const player = useRef<Group>(null), left = useRef<Group>(null), right = useRef<Group>(null);
-  const { gl, size, camera } = useThree();
+  const { gl, size, camera, setDpr, scene } = useThree();
+  const quality=useRef('');
   const capsule = useRef<Mesh>(null);
   const follow = useRef(new FollowCamera());
 
@@ -41,8 +44,10 @@ function Coordinator({ generation }: { generation: number }) {
       owned?.dispose();
     };
   }, [gl, generation]);
+  useEffect(()=>{if(DEBUG)recordInventory(scene);},[scene,generation]);
   useFrame((_, delta) => {
     const start = performance.now();
+    if(quality.current!==runtime.settings.quality){quality.current=runtime.settings.quality;setDpr(runtime.settings.quality==='low'?1:Math.min(window.devicePixelRatio,1.5));}
     if (runtime.simulation) {
       camera.getWorldDirection(forward.current);
       Object.assign(runtime.simulation.aimOrigin, camera.position); Object.assign(runtime.simulation.aimDirection,{x:-Math.sin(runtime.input.yaw)*Math.cos(runtime.input.pitch),y:-Math.sin(runtime.input.pitch),z:-Math.cos(runtime.input.yaw)*Math.cos(runtime.input.pitch)});
@@ -76,23 +81,7 @@ function Coordinator({ generation }: { generation: number }) {
     }
   });
   return <group ref={player}>{DEBUG && <mesh ref={capsule} position={[0, 0.9, 0]} visible={false}><capsuleGeometry args={[0.35, 1.1, 4, 8]} /><meshBasicMaterial color="#28ff9b" wireframe depthTest={false} /></mesh>}
-    <Box p={[0, 1.22, 0]} s={[0.54, 0.5, 0.29]} color="#855438" />
-    <Box p={[0, 1.25, 0.155]} s={[0.2, 0.38, 0.025]} color="#ded6b8" />
-    <Box p={[0, 0.96, 0]} s={[0.55, 0.1, 0.32]} color="#342f29" />
-    <Box p={[0, 1.62, 0]} s={[0.29, 0.3, 0.28]} color="#c79571" />
-    <Box p={[0, 1.77, -0.015]} s={[0.32, 0.12, 0.3]} color="#302a27" />
-    {([-1, 1] as const).map(side => <group key={side}>
-      <group ref={side === -1 ? left : right} position={[side * 0.16, 0.9, 0]}>
-        <Box p={[0, -0.26, 0]} s={[0.21, 0.5, 0.23]} color="#d8d4bd" />
-        <Box p={[0, -0.65, 0.04]} s={[0.23, 0.34, 0.32]} color="#3e352d" />
-      </group>
-      <Box p={[side * 0.14, 1.25, -0.153]} s={[0.06, 0.44, 0.025]} color="#443a30" /><Box p={[side * 0.36, (runtime.level==='combat'||(runtime.level==='encounter'||runtime.level==='mission'))?1.4:1.18, 0]} s={[0.17, 0.48, 0.2]} color="#855438" />
-      <Box p={[side * 0.36, (runtime.level==='combat'||(runtime.level==='encounter'||runtime.level==='mission'))?1.25:0.9, 0]} s={[0.15, 0.13, 0.17]} color="#c79571" />
-      <group name={'Socket_Launcher_' + (side < 0 ? 'L' : 'R')} position={[side * 0.3, 0.95, 0]} />
-      <group name={'Socket_Blade_' + (side < 0 ? 'L' : 'R')} position={[side * 0.36, 0.9, 0.1]} />
-      <group name={'Socket_Exhaust_' + (side < 0 ? 'L' : 'R')} position={[side * 0.25, 0.95, -0.2]} />
-    </group>)}
-    <group name="Socket_Camera" position={[0, 1.5, 0]} />
+    <ScoutModel left={left} right={right} equipped={runtime.level==='combat'||runtime.level==='encounter'||runtime.level==='mission'}/>
   </group>;
 }
 export default function FoundationScene({ generation }: { generation: number }) {
@@ -101,6 +90,6 @@ export default function FoundationScene({ generation }: { generation: number }) 
     <hemisphereLight args={['#fff2d9', '#686653', 2.1]} /><directionalLight position={[-5, 10, 6]} intensity={2.4} />
     {(runtime.level==='city'||(runtime.level==='encounter'||runtime.level==='mission')) ? <CityScene/> : (runtime.level==='combat'?combatFixtures:fixtures).map(f => <mesh key={f.name} position={[...f.p]} rotation={[f.angle, 0, 0]}><boxGeometry args={[...f.s]} /><meshStandardMaterial color={f.name.includes('ramp') ? '#ac7051' : '#b3ad98'} roughness={1} /></mesh>)}
     <mesh rotation={[-Math.PI/2,0,0]} position={[0,0.012,6]}><ringGeometry args={[1.25,1.5,32]}/><meshBasicMaterial color="#4b996c"/></mesh><Box p={[0,0.03,6]} s={[1.4,0.025,0.2]} color="#e2eee2"/><Box p={[0,0.03,6]} s={[0.2,0.025,1.4]} color="#e2eee2"/>{runtime.level==='training' && <gridHelper args={[40, 40, '#676f65', '#979b8b']} position={[0, 0.006, 0]} />}
-    <Coordinator generation={generation} />{runtime.level==='combat'&&<CombatScene/>}{(runtime.level==='encounter'||runtime.level==='mission')&&<GiantScene/>}{runtime.level==='mission'&&<TargetMarker/>}<GrappleCable /><GrappleCable side="right" /><BoostVapor />
+    <Coordinator generation={generation} />{runtime.level==='combat'&&<CombatScene/>}{(runtime.level==='encounter'||runtime.level==='mission')&&<GiantScene/>}{runtime.level==='mission'&&<TargetMarker/>}<GrappleCable /><GrappleCable side="right" /><BoostVapor /><FeedbackScene/>
   </Canvas>;
 }

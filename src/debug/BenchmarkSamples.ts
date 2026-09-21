@@ -1,0 +1,6 @@
+export class BenchmarkSamples{
+ readonly frames=new Float64Array(32768);readonly cpu=new Float64Array(32768);readonly simulation=new Float64Array(32768);count=0;overflow=0;running=false;started=0;simulationFrame=0;peaks={calls:0,triangles:0,geometries:0,textures:0,queries:0,particles:0,voices:0};
+ begin(){this.count=this.overflow=0;this.started=performance.now();this.running=true;this.simulationFrame=0;for(const k of Object.keys(this.peaks) as (keyof typeof this.peaks)[])this.peaks[k]=0;}
+ record(frame:number,cpu:number,values:typeof this.peaks){if(!this.running){this.simulationFrame=0;return;}if(this.count<this.frames.length){this.frames[this.count]=frame;this.cpu[this.count]=cpu;this.simulation[this.count++]=this.simulationFrame;}else this.overflow++;this.simulationFrame=0;for(const k of Object.keys(values) as (keyof typeof values)[])this.peaks[k]=Math.max(this.peaks[k],values[k]);}
+ summary(){const stats=(values:Float64Array)=>{const a=Array.from(values.subarray(0,this.count)).sort((a,b)=>a-b);const q=(n:number)=>a[Math.max(0,Math.ceil(a.length*n)-1)]??0;return {p50:q(.5),p95:q(.95),p99:q(.99),max:a.at(-1)??0,over100:a.filter(n=>n>100).length};};return {frames:this.count,overflow:this.overflow,elapsedMs:performance.now()-this.started,frame:stats(this.frames),coordinatorCpu:stats(this.cpu),simulationCpu:stats(this.simulation),peaks:{...this.peaks}};}
+}

@@ -44,12 +44,13 @@ export class DummyCombat{
  samples=0;
  queries=0;
  lastDamage=0;
+ lastPoint:Vec|null=null;
  lastZone:'body'|'nape'|null=null;
  feedback='Left click to slash · red patch is the rear nape';
  private struck=false;
  get state(){return this.age<0?'READY':this.age<combatConfig.windup?'WINDUP':this.age<combatConfig.windup+combatConfig.active?'ACTIVE':'RECOVERY';}
  get progress(){return Math.max(0,Math.min(1,(this.age-combatConfig.windup)/combatConfig.active));}
- reset(){this.lastZone=null;this.age=-1;this.attackId=0;this.yaw=0;this.durability=combatConfig.durability;this.health=100;this.damageEvents=this.defeats=this.samples=this.queries=this.lastDamage=0;this.struck=false;this.feedback='Left click to slash · red patch is the rear nape';}
+ reset(){this.lastPoint=null;this.lastZone=null;this.age=-1;this.attackId=0;this.yaw=0;this.durability=combatConfig.durability;this.health=100;this.damageEvents=this.defeats=this.samples=this.queries=this.lastDamage=0;this.struck=false;this.feedback='Left click to slash · red patch is the rear nape';}
  interrupt(){this.age=-1;this.struck=false;this.feedback='Attack interrupted';}
  refill(){this.durability=100;}
  private clear(host:CombatHost,a:Vec,b:Vec){
@@ -97,7 +98,7 @@ export class DummyCombat{
       const approach=Math.max(0,(velocity.x*(hit.point.x-root.x)+velocity.y*(hit.point.y-root.y)+velocity.z*(hit.point.z-root.z))/d);
       const damage=hit.zone==='nape'?combatConfig.napeDamage*(1+0.5*Math.min(1,approach/30)):combatConfig.bodyDamage;
       const after=Math.max(hit.zone==='nape'?0:1,this.health-damage);
-      this.lastZone=hit.zone;this.lastDamage=this.health-after;this.health=after;this.damageEvents++;this.struck=true;
+      this.lastPoint={...hit.point};this.lastZone=hit.zone;this.lastDamage=this.health-after;this.health=after;this.damageEvents++;this.struck=true;
       this.feedback=hit.zone==='nape'?'Nape hit · '+this.lastDamage.toFixed(0):'Body hit · reach the red patch from behind';
       if(this.health===0){this.defeats++;this.feedback=(host.target?'Giant':'Dummy')+' defeated · Reset to practise again';}
      }

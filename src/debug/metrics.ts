@@ -1,6 +1,10 @@
+import {Mesh,InstancedMesh,Texture,Light,type Object3D} from 'three';
+import {BenchmarkSamples} from './BenchmarkSamples';
+import {sound} from '../game/Sound';
 import { runtime } from '../game/runtime';
 
 export const DEBUG = import.meta.env.DEV || import.meta.env.VITE_DEBUG === '1';
+export const benchmarkSamples=DEBUG?new BenchmarkSamples():null;
 const frameTimes = new Float64Array(600);
 let cursor = 0;
 let count = 0;
@@ -16,6 +20,8 @@ let height = 0;
 let dpr = 1;
 let gpu = 'Unavailable';
 
+let inventory={objects:0,meshInstances:0,lights:0,shadowLights:0,geometryBytes:0,knownTextureBytes:0,unknownTextures:0,postprocessingPasses:0};
+export function recordInventory(scene:Object3D){if(!DEBUG)return;const geometries=new Set<Mesh['geometry']>(),texturesSeen=new Set<Texture>();inventory={objects:0,meshInstances:0,lights:0,shadowLights:0,geometryBytes:0,knownTextureBytes:0,unknownTextures:0,postprocessingPasses:0};scene.traverse(o=>{inventory.objects++;if(o instanceof Light){inventory.lights++;if(o.castShadow)inventory.shadowLights++;}if(o instanceof Mesh){inventory.meshInstances+=o instanceof InstancedMesh?o.count:1;geometries.add(o.geometry);if(o instanceof InstancedMesh)inventory.geometryBytes+=o.instanceMatrix.array.byteLength;for(const mat of Array.isArray(o.material)?o.material:[o.material])for(const value of Object.values(mat))if(value instanceof Texture)texturesSeen.add(value);}});for(const g of geometries){for(const a of Object.values(g.attributes))inventory.geometryBytes+=a.array.byteLength;inventory.geometryBytes+=g.index?.array.byteLength??0;}for(const t of texturesSeen){const image=t.image as {width?:number;height?:number}|undefined;if(image?.width&&image.height)inventory.knownTextureBytes+=image.width*image.height*4*(t.generateMipmaps?4/3:1);else inventory.unknownTextures++;}}
 export function recordFrame(ms: number) {
   if (!DEBUG || !Number.isFinite(ms) || ms <= 0) return;
   frameTimes[cursor] = ms;
@@ -30,6 +36,7 @@ export function recordRenderer(values: {
 }) {
   if (!DEBUG) return;
   ({ calls, triangles, geometries, textures, cpuMs, width, height, dpr } = values);
+  benchmarkSamples?.record(lastFrame,cpuMs,{calls,triangles,geometries,textures,queries:(runtime.simulation?.hook.queries??0)+(runtime.simulation?.hookRight.queries??0)+(runtime.simulation?.combat.queries??0)+runtime.cameraMetrics.queries,particles:runtime.feedback.active,voices:sound.active});
 }
 export function setGpu(value: string) { gpu = value; }
 export function resetSamples() { count = 0; cursor = 0; revision = 0; }
@@ -39,6 +46,8 @@ export function snapshot() {
   const sum = sorted.reduce((total, n) => total + n, 0);
   const p = (q: number) => sorted[Math.max(0, Math.ceil(count * q) - 1)] ?? 0;
   return {
+    inventory:{...inventory},
+    feedback:{particles:runtime.feedback.active,trails:runtime.feedback.trails.filter(t=>t.life>0).length,events:runtime.feedback.emitted,dropped:runtime.feedback.dropped,full:runtime.fullEffects,audioVoices:sound.active,audioLoops:sound.loops,audioLoopNames:sound.voices.flatMap(v=>v?.loop?[v.loop]:[]),audioPlayed:sound.played,audioDropped:sound.dropped,audioState:sound.context?.state??'not initialized',audioStatus:sound.status},
     mission:{countdown:runtime.countdown,seconds:runtime.mission.seconds,gateEnabled:runtime.mission.gateEnabled,result:runtime.mission.result},assist:runtime.simulation?{locked:runtime.simulation.assist.locked,napeVisible:runtime.simulation.assist.napeVisible,status:runtime.simulation.assist.status}:null,
     encounter:runtime.simulation?{state:runtime.simulation.giant.state,age:runtime.simulation.giant.age,position:{...runtime.simulation.giant.position},yaw:runtime.simulation.giant.yaw,decisions:runtime.simulation.giant.decisions,attackId:runtime.simulation.giant.attackId,defeats:runtime.simulation.giant.defeats,playerHealth:runtime.simulation.playerHealth,invulnerableTicks:runtime.simulation.invulnerableTicks,hitsTaken:runtime.simulation.hitsTaken}:null,
     combat:runtime.simulation?{state:runtime.simulation.combat.state,age:runtime.simulation.combat.age,attackId:runtime.simulation.combat.attackId,durability:runtime.simulation.combat.durability,health:runtime.simulation.combat.health,events:runtime.simulation.combat.damageEvents,defeats:runtime.simulation.combat.defeats,damage:runtime.simulation.combat.lastDamage,feedback:runtime.simulation.combat.feedback,samples:runtime.simulation.combat.samples,queries:runtime.simulation.combat.queries}:null,
@@ -59,10 +68,10 @@ export function snapshot() {
 }
 export type Metrics = ReturnType<typeof snapshot>;
 declare global {
-  interface Window { __foundation?: { snapshot: typeof snapshot; resetSamples: typeof resetSamples } }
+  interface Window { __foundation?: { snapshot: typeof snapshot; resetSamples: typeof resetSamples; benchmark:()=>Promise<ReturnType<typeof import('./benchmark')['installBenchmark']>> } }
 }
 export function attachDiagnostics() {
   if (!DEBUG) return () => {};
-  window.__foundation = { snapshot, resetSamples };
+  window.__foundation = { snapshot, resetSamples,benchmark:async()=>{const module=await import('./benchmark');return module.installBenchmark();} };
   return () => { delete window.__foundation; };
 }

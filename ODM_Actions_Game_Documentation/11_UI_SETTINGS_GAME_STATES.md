@@ -37,3 +37,13 @@ Persist a versioned, validated small settings/best-result record in localStorage
 Minimal military-inspired typography and thin rules; no dashboard cards. React/Anime.js owns menu transitions only, with reduced-motion bypass. Transition completion must not control gameplay authority.
 
 Accept full Menu -> Load -> Start -> Countdown -> Play -> Defeat -> Extract -> Results -> Replay flow; also death/retry, pause at every phase, blocked pointer lock, asset failure, denied storage, keyboard-only menus and rapid restart. Reference R12 provides hierarchy; all displayed controls follow 06, not image labels.
+
+## Phase 10 implementation — 15 September 2026
+
+Play mission now implements countdown, saved pause return state, safe-courtyard deployment, a one-giant defeat objective, enabled gate extraction, MISSION_COMPLETE/GAME_OVER results and replay/retry. Active result time excludes countdown and pause. Best-time persistence is optional and validated. Training and encounter sandboxes retain their direct Start behavior. See PHASE_10_REPORT.md for actual tests and fixture limitations. Full settings, remapping and final HUD polish remain Phase 12.
+
+## Phase 12 implementation — 17 September 2026
+
+Settings and How to play are keyboard-operable disclosures on the existing menu/ready/paused screens; pause before opening them during gameplay. The prior phase is retained by the runtime and Resume remains an explicit gesture. Versioned preferences validate enums, booleans, bounded numbers and unique bindings; bad versions/corrupt records reset to defaults. Saving catches denied/quota storage. Reset settings writes only odm-settings-v1, preserving best results and unrelated origin data.
+
+Light/dark theme changes UI only. Quality caps renderer pixel ratio at 1 or 1.5. Mouse sensitivity, invert Y, all gameplay bindings, sound/volume, effects, reduced effects, camera/FOV and reduced motion are wired to runtime. Duplicate bindings swap actions, Escape stays reserved, and hints reflect remaps. The music preference is retained for a future track; no soundtrack is shipped. Phase 12 report records browser, zoom and lifecycle evidence and remaining limits.

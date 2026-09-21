@@ -7,7 +7,7 @@ export function BoostVapor(){
   const mesh=useRef<InstancedMesh>(null);const transform=useRef(new Object3D());
   useFrame(()=>{
     const sim=runtime.simulation;if(!mesh.current)return;
-    mesh.current.visible=!!sim?.boosting&&runtime.phase==='PLAYING'&&runtime.effectsEnabled;
+    mesh.current.visible=!!sim?.boosting&&runtime.phase==='PLAYING'&&runtime.fullEffects;
     if(!sim||!mesh.current.visible)return;
     for(let i=0;i<24;i++){
       const age=(runtime.clock.seconds*2+i/24)%1;

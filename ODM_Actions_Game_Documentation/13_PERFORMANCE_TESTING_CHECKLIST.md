@@ -160,3 +160,7 @@ Estimate texture bytes including mipmaps and format (uncompressed RGBA8 roughly 
 Use chunked instancing for repeated houses/props, shared materials and simple collision. LOD for skyline only when measured; don't add complex streaming initially. Limit transparency overdraw and visible shadow casters before sacrificing required anchors. Low preset changes cosmetic density/lighting, never collision, AI correctness, gas rates or hitboxes. Profile after each phase; optimization is continuous, not deferred to Phase 13.
 
 Report any >10% p95 regression against the same baseline and explain/resolve it before accepting the feature. Automatic quality changes, if later added, need hysteresis and cannot oscillate each frame.
+
+## Phase 13 measured desktop qualification
+
+Six production stress runs passed: three per desktop resolution, each 30 s warm-up + 120 s measurement. p95 frame interval 16.8–16.9 ms; simulation p95 0.4–0.5 ms; no >100 ms measured stalls. See PHASE_13_REPORT.md and PHASE_13_BENCHMARK_PROTOCOL.md for actual hardware, fixture assistance, resource accounting and unverified platforms. Current High uses the medium-target pixel-ratio cap; no new LOD/shadow/quality complexity was justified by measured load. Broader release acceptance is not implied.

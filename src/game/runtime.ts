@@ -1,6 +1,7 @@
+import { Feedback } from './Feedback';
 import { Mission } from './Mission';
 import type { LevelId } from './CityLayout';
-import { defaultCameraSettings } from './FollowCamera';
+import {defaults} from './Settings';
 import type { Controls, PlayerSimulation } from './PlayerSimulation';
 import { FixedClock } from './FixedClock';
 
@@ -8,6 +9,11 @@ export type Phase = 'MENU' | 'LOADING' | 'READY' | 'PLAYING' | 'PAUSED' | 'ERROR
 type Listener = () => void;
 
 export class FoundationRuntime {
+  readonly feedback=new Feedback();
+  settings=defaults();
+  get reducedEffects(){return this.settings.reducedEffects;}
+  set reducedEffects(value:boolean){this.settings.reducedEffects=value;}
+  get fullEffects(){return this.effectsEnabled&&!this.reducedEffects&&!this.cameraSettings.reducedMotion;}
   readonly mission=new Mission();
   countdown=180;private resumePhase:'COUNTDOWN'|'PLAYING'='PLAYING';
   level: LevelId = 'training';
@@ -16,7 +22,8 @@ export class FoundationRuntime {
   debugCapsule = false;
   debugCombat = false;
   effectsEnabled = true;
-  cameraSettings = defaultCameraSettings();
+  get cameraSettings(){return this.settings.camera;}
+  set cameraSettings(value:typeof this.settings.camera){this.settings.camera=value;}
   cameraRevision = 0;
   cameraMetrics = { fov:65, boom:5, queries:0, faded:false };
   input: Controls = { x: 0, z: 0, jump: false, brake: false, yaw: 0, pitch: 0.2 };
@@ -37,7 +44,7 @@ export class FoundationRuntime {
   beginLoad() {
     this.input.yaw=0;this.input.pitch=this.level==='encounter'?-0.3:0.2;
     this.generation++;
-    this.mission.reset();this.countdown=180;
+    this.mission.reset();this.feedback.reset();this.countdown=180;
     this.clock.reset();
     this.phase = 'LOADING';
     this.error = '';
@@ -76,7 +83,7 @@ export class FoundationRuntime {
 
   reset() {
     if (!['READY', 'PLAYING', 'PAUSED','COUNTDOWN'].includes(this.phase)) return;
-    this.simulation?.reset();this.mission.reset();this.countdown=180;
+    this.simulation?.reset();this.mission.reset();this.feedback.reset();this.countdown=180;
     this.input.yaw = 0; this.input.pitch = this.level==='encounter'?-0.3:0.2;
     this.generation++;
     this.clock.reset();
@@ -87,24 +94,25 @@ export class FoundationRuntime {
   menu() {
     this.generation++;
     this.clock.reset();
-    this.phase = 'MENU';
+    this.feedback.reset();this.phase = 'MENU';
     this.error = '';
     this.notify();
   }
 
   advance(delta: number) {
     if(this.phase==='COUNTDOWN'){
-      this.clock.advance(delta,()=>{if(this.countdown>0)this.countdown--;});
+      this.clock.advance(delta,()=>{if(this.countdown%60===0&&this.countdown>0)this.feedback.cue('countdown',{x:0,y:0,z:0},false);if(this.countdown>0)this.countdown--;});
       if(this.countdown===0){this.phase='PLAYING';this.notify();}
       return;
     }
     if(this.phase!=='PLAYING')return;
     this.clock.advance(delta,dt=>{
       if(this.phase!=='PLAYING'||!this.simulation)return;
-      const before=this.simulation.recoveries;this.simulation.step(dt,this.input);
+      const before=this.simulation.recoveries;this.simulation.step(dt,this.input);if(this.simulation.recoveries!==before)this.feedback.clearVisuals();this.feedback.step(this.simulation,this.input.brake,this.fullEffects);
       if(this.level==='mission'){
         this.mission.step(dt,this.simulation,this.simulation.recoveries!==before);
         if(this.mission.result){
+          if(this.mission.result.success)this.feedback.cue('complete',this.simulation.position,false);
           this.phase=this.mission.result.success?'MISSION_COMPLETE':'GAME_OVER';
           this.simulation.combat.interrupt();this.simulation.grapples.release('Mission ended');this.simulation.assist.reset();this.clock.setRunning(false);this.notify();
         }

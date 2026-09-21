@@ -29,3 +29,10 @@ it('occlusion hides nape immediately, releases after 0.5s, and defeat releases i
 it('front and through-body camera views never label nape as exposed',()=>{const t=new TargetAssist(),front=aim(-20),rear=aim(20);t.step(true,front.p,front.p,front.d,target,()=>true);expect(t.napeVisible).toBe(false);t.step(false,rear.p,front.p,front.d,target,()=>true);expect(t.napeVisible).toBe(false);t.step(false,rear.p,rear.p,rear.d,target,()=>true);expect(t.napeVisible).toBe(true);});
 it('camera framing is bounded and pure, target toggle releases',()=>{const t=new TargetAssist(),a=aim(20);t.step(true,a.p,a.p,a.d,target,()=>true);const p={...a.p};const framed=t.framing(1,0,p,1);expect(Math.abs(framed.yaw-1)).toBeLessThanOrEqual(0.16);expect(p).toEqual(a.p);t.step(true,a.p,a.p,a.d,target,()=>true);expect(t.locked).toBe(false);});
 it('best time validates storage, ignores failures and tolerates blocked writes',()=>{let raw='broken';const storage={getItem:()=>raw,setItem:(_k:string,v:string)=>{raw=v;}};expect(loadBest(storage)).toBeNull();const result={success:true,seconds:12,distance:5,topSpeed:7,successfulAttacks:3,damageReceived:0,reason:''};expect(saveBest(storage,result)).toBe(12);expect(saveBest(storage,{...result,seconds:15})).toBe(12);expect(saveBest(storage,{...result,success:false,seconds:5})).toBe(12);expect(saveBest({getItem:()=>null,setItem:()=>{throw Error();}},result)).toBe(12);raw='{"version":1,"seconds":-2}';expect(loadBest(storage)).toBeNull();});
+
+it('camera assist converges equally at 30/60/144 FPS without changing gameplay input',()=>{
+ const frames=[30,60,144].map(fps=>{const t=new TargetAssist(),a=aim(20);t.step(true,a.p,a.p,a.d,target,()=>true);let f={yaw:1,pitch:0};for(let i=0;i<fps;i++)f=t.framing(1,0,a.p,1/fps);return f;});
+ expect(frames[0].yaw).toBeCloseTo(frames[2].yaw,8);expect(frames[1].pitch).toBeCloseTo(frames[2].pitch,8);
+});
+
+it('a visible head can be acquired when the torso is hidden by a roof',()=>{const t=new TargetAssist(),a=aim(20);t.step(true,a.p,a.p,a.d,target,(_from,to)=>to.y>12);expect(t.locked).toBe(true);expect(t.napeVisible).toBe(true);});
